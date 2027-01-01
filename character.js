@@ -1,4 +1,4 @@
-// character.js - Full Acting 3D Cel-Shaded Character (Sit, Laugh, Gesture, Recoil, Walk, Analyze)
+// character.js - Full Acting 3D Cel-Shaded Character (v20 - Sit, Laugh, Gesture, Recoil, Walk, Analyze)
 const StudioCharacter = (() => {
   function createToonGradient() {
     const colors = new Uint8Array([
@@ -24,7 +24,7 @@ const StudioCharacter = (() => {
 
   function addInkOutline(mesh, thickness = 1.045) {
     const outMat = new THREE.MeshBasicMaterial({
-      color: 0x181512,
+      color: 0x161311,
       side: THREE.BackSide
     });
     const out = new THREE.Mesh(mesh.geometry, outMat);
@@ -70,7 +70,6 @@ const StudioCharacter = (() => {
         return;
       }
 
-      // บลัชแก้ม (เข้มขึ้นตอนเขิน/หัวเราะ)
       const blushAlpha = (state.mood === 'blush' || state.mood === 'happy') ? 0.45 : 0.25;
       ctx.fillStyle = `rgba(244, 90, 95, ${blushAlpha})`;
       ctx.beginPath();
@@ -78,7 +77,6 @@ const StudioCharacter = (() => {
       ctx.ellipse(709, 595, 48, 24, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 1. คิ้วแสดงอารมณ์
       ctx.strokeStyle = '#181512';
       ctx.lineWidth = 20;
       ctx.beginPath();
@@ -97,7 +95,6 @@ const StudioCharacter = (() => {
       }
       ctx.stroke();
 
-      // 2. ดวงตา + แววตา
       ctx.fillStyle = '#181512';
       ctx.strokeStyle = '#181512';
       if (state.blink) {
@@ -134,7 +131,6 @@ const StudioCharacter = (() => {
         ctx.fill();
       }
 
-      // 3. สันจมูกการ์ตูน
       ctx.strokeStyle = '#a87554';
       ctx.lineWidth = 11;
       ctx.beginPath();
@@ -143,7 +139,6 @@ const StudioCharacter = (() => {
       ctx.lineTo(517, 602);
       ctx.stroke();
 
-      // 4. ปากขยับตามเสียงพูดและอารมณ์
       ctx.fillStyle = '#181512';
       ctx.strokeStyle = '#181512';
       ctx.lineWidth = 16;
@@ -202,7 +197,6 @@ const StudioCharacter = (() => {
 
     const root = new THREE.Group();
 
-    // 1. สะโพกและขาทั้ง 2 ข้าง
     const pelvisGroup = new THREE.Group();
     pelvisGroup.position.y = 0.56;
     root.add(pelvisGroup);
@@ -263,7 +257,6 @@ const StudioCharacter = (() => {
     const rightLeg = buildLeg(0.088);
     pelvisGroup.add(leftLeg.hipPivot, rightLeg.hipPivot);
 
-    // 2. ลำตัว เสื้อเชิ้ต ปกเสื้อ เนกไท
     const torsoGroup = new THREE.Group();
     torsoGroup.position.y = 0.07;
     pelvisGroup.add(torsoGroup);
@@ -296,7 +289,6 @@ const StudioCharacter = (() => {
       torsoGroup.add(collarL, collarR, tieKnot, tieBody);
     }
 
-    // 3. ศีรษะ ทรงผม และใบหน้าลายเส้น
     const neckPivot = new THREE.Group();
     neckPivot.position.y = 0.37;
     torsoGroup.add(neckPivot);
@@ -373,7 +365,6 @@ const StudioCharacter = (() => {
       }
     }
 
-    // 4. แขน ข้อศอก มือ และพร็อพ 3D
     function buildArm(side) {
       const shoulderPivot = new THREE.Group();
       shoulderPivot.position.set(side * 0.175, 0.31, 0);
@@ -444,7 +435,6 @@ const StudioCharacter = (() => {
       rightArm.hand.add(magGroup);
     }
 
-    // 5. ระบบแอคติ้ง 3D เต็มรูปแบบ (Sit, Laugh, Gesture, Recoil, Walk, Analyze, Shock)
     function update(t, optionsAnim = {}) {
       const voice = optionsAnim.voice || 0;
       const mood = optionsAnim.mood || 'neutral';
@@ -459,7 +449,6 @@ const StudioCharacter = (() => {
       const baseHipY = isSitting ? 0.46 : 0.56;
       pelvisGroup.position.y = baseHipY + breath;
 
-      // ท่านั่งเก้าอี้คาเฟ่ vs ท่ายืน/เดิน
       if (isSitting) {
         leftLeg.hipPivot.rotation.x = -Math.PI * 0.48;
         rightLeg.hipPivot.rotation.x = -Math.PI * 0.48;
@@ -479,20 +468,16 @@ const StudioCharacter = (() => {
         rightLeg.kneePivot.rotation.x *= 0.85;
       }
 
-      // การขยับลำตัวและศีรษะตามแอคติ้ง
       if (action === 'laugh') {
-        // หัวเราะตัวโยกไปมาอย่างสนุกสนาน
         const laughBob = Math.abs(Math.sin(t * 14)) * 0.08;
         torsoGroup.rotation.x = -0.12 - laughBob;
         neckPivot.rotation.x = -0.15 - laughBob;
         neckPivot.rotation.z = Math.sin(t * 7) * 0.08;
       } else if (action === 'recoil') {
-        // ผงะถอยหลังตัวสั่นกลัว!
         torsoGroup.rotation.x = -0.22;
         neckPivot.rotation.x = -0.12;
         neckPivot.rotation.z = Math.sin(t * 32) * 0.06;
       } else if (action === 'gesture') {
-        // เอนตัวไปข้างหน้าคุยออกรสออกชาติ
         torsoGroup.rotation.x = 0.14 + Math.sin(t * 5) * 0.04;
         neckPivot.rotation.x = -0.1 + Math.sin(t * 6) * 0.06;
         neckPivot.rotation.y = Math.sin(t * 3) * 0.12;
@@ -502,7 +487,6 @@ const StudioCharacter = (() => {
         neckPivot.rotation.y = Math.sin(t * 1.4) * 0.06;
       }
 
-      // การขยับแขนตามบทบาทและ Action
       if (isDetective) {
         if (action === 'analyze') {
           rightArm.shoulderPivot.rotation.x += (-1.15 - rightArm.shoulderPivot.rotation.x) * 0.12;
@@ -521,32 +505,26 @@ const StudioCharacter = (() => {
           neckPivot.rotation.z += (0 - neckPivot.rotation.z) * 0.1;
         }
       } else {
-        // แอคติ้งแขนสำหรับคู่เดตชาย-หญิง และปีศาจ
         if (action === 'gesture') {
-          // ยกมือประกอบการเล่าเรื่องตลกบนโต๊ะคาเฟ่
           rightArm.shoulderPivot.rotation.x = -0.85 + Math.sin(t * 9) * 0.28;
           rightArm.elbowPivot.rotation.x = -0.75;
           leftArm.shoulderPivot.rotation.x = -0.65 + Math.cos(t * 8) * 0.25;
           leftArm.elbowPivot.rotation.x = -0.75;
         } else if (action === 'laugh') {
-          // ยกมือป้องปากหัวเราะ
           rightArm.shoulderPivot.rotation.x = -1.1;
           rightArm.elbowPivot.rotation.x = -1.2;
           leftArm.shoulderPivot.rotation.x = -0.35;
         } else if (action === 'recoil' || action === 'shock') {
-          // ยกมือตกใจ
           rightArm.shoulderPivot.rotation.x = -0.7;
           rightArm.shoulderPivot.rotation.z = -0.45;
           leftArm.shoulderPivot.rotation.x = -0.7;
           leftArm.shoulderPivot.rotation.z = 0.45;
         } else if (isDemon) {
-          // ปีศาจกางกรงเล็บโอบเหยื่อ
           rightArm.shoulderPivot.rotation.x = -0.95 + Math.sin(t * 3) * 0.08;
           rightArm.shoulderPivot.rotation.z = -0.35;
           leftArm.shoulderPivot.rotation.x = -0.95 + Math.cos(t * 3) * 0.08;
           leftArm.shoulderPivot.rotation.z = 0.35;
         } else if (isSitting) {
-          // วางมือบนโต๊ะคาเฟ่
           rightArm.shoulderPivot.rotation.x = -0.55;
           rightArm.elbowPivot.rotation.x = -0.6;
           leftArm.shoulderPivot.rotation.x = -0.55;
