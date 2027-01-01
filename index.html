@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v32)</title>
+  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v33)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -282,9 +282,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=32"></script>
-<script src="character.js?v=32"></script>
-<script src="environment.js?v=32"></script>
+<script src="textures.js?v=33"></script>
+<script src="character.js?v=33"></script>
+<script src="environment.js?v=33"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -524,9 +524,17 @@
 
   function startRecording() {
     try {
+      // วาดเฟรมเริ่มต้นลง exportCanvas ทันทีก่อนเริ่ม captureStream (จำเป็นสำหรับ iPad Safari!)
+      renderer.render(scene, camera);
+      renderHUDToExportCanvas(timeline[0], 0, true);
+
       const videoStream = exportCanvas.captureStream(30);
       const tracks = [...videoStream.getVideoTracks()];
-      if (masterDest) tracks.push(...masterDest.getAudioTracks());
+
+      // แก้จุดผิดพลาดเดิม: masterDest.stream.getAudioTracks()
+      if (masterDest && masterDest.stream) {
+        tracks.push(...masterDest.stream.getAudioTracks());
+      }
 
       const combinedStream = new MediaStream(tracks);
       const mimeType = MediaRecorder.isTypeSupported('video/mp4')
@@ -563,7 +571,6 @@
     }
   }
 
-  // Export MP4 ทันทีโดยไม่ต้องอัปโหลดไฟล์เสียง (นำไปใส่เสียงพากย์ทีหลังใน CapCut/VN)
   function exportVideoWithoutVoice() {
     initAudioEngine();
     document.getElementById('controls').classList.add('hidden');
@@ -628,11 +635,11 @@
     exCtx.clearRect(0, 0, 720, 1280);
     exCtx.drawImage(canvas, 0, 0, 720, 1280);
 
-    // 1. การ์ดหัวข้อด้านบน
     exCtx.save();
     exCtx.fillStyle = 'rgba(255, 252, 245, 0.96)';
     exCtx.beginPath();
-    exCtx.roundRect(44, 72, 632, 102, 20);
+    if (exCtx.roundRect) exCtx.roundRect(44, 72, 632, 102, 20);
+    else exCtx.rect(44, 72, 632, 102);
     exCtx.fill();
     exCtx.fillStyle = '#E5A93C';
     exCtx.fillRect(44, 72, 12, 102);
@@ -647,7 +654,6 @@
     exCtx.fillText(currentStep.title, 365, 148);
     exCtx.restore();
 
-    // 2. แบนเนอร์เหนือหัว
     if (showKin && currentStep.kin) {
       exCtx.save();
       exCtx.font = '900 48px Prompt, sans-serif';
@@ -660,7 +666,6 @@
       exCtx.restore();
     }
 
-    // 3. นาฬิกาเดตในฉากคาเฟ่
     if (currentStep.set === 'cafe') {
       const rem = Math.max(0, 180 - Math.floor((t % 10) * 18));
       const mm = String(Math.floor(rem / 60)).padStart(2, '0');
@@ -668,7 +673,8 @@
       exCtx.save();
       exCtx.fillStyle = 'rgba(220, 38, 38, 0.94)';
       exCtx.beginPath();
-      exCtx.roundRect(24, 20, 185, 42, 21);
+      if (exCtx.roundRect) exCtx.roundRect(24, 20, 185, 42, 21);
+      else exCtx.rect(24, 20, 185, 42);
       exCtx.fill();
       exCtx.strokeStyle = '#ffffff';
       exCtx.lineWidth = 3;
@@ -680,7 +686,6 @@
       exCtx.restore();
     }
 
-    // 4. ซับไตเติลด้านล่าง (เผื่อเลือกติ๊ก "ติดซับในคลิป")
     if (document.getElementById('chk-sub').checked && currentStep.plainSub) {
       exCtx.save();
       exCtx.font = '900 32px Prompt, sans-serif';
