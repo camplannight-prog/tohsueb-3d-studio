@@ -356,6 +356,12 @@ const StudioEnvironment = (() => {
       sunBeam.visible = !isDark;
       deskBulb.intensity = isDark ? 0.25 : 1.35;
     }
+        function setDarkMode(isDark) {
+      sunBeam.visible = !isDark;
+      deskBulb.intensity = isDark ? 0.25 : 1.35;
+    }
+
+    return { setSet, setDarkMode };
 
     return { setSet };
   }
