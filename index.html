@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Final Deadline Cut (v30)</title>
+  <title>โต๊ะสืบเบาะแส C01 - Full MP4 Studio + BGM/SFX (v31)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -33,7 +33,7 @@
       position: absolute;
       inset: -20px;
       pointer-events: none;
-      opacity: 0.06;
+      opacity: 0.055;
       background-image: radial-gradient(#000 1.1px, transparent 0);
       background-size: 4px 4px;
       animation: grainShift 0.25s steps(2) infinite;
@@ -44,7 +44,6 @@
       100% { transform: translate(2px, -1px); }
     }
 
-    /* ย้ายตำแหน่งแบนเนอร์ขึ้นเหนือศีรษะตัวละคร (top: 21%) ไม่ซ้อนทับหน้าอีกต่อไป! */
     #kinetic-banner {
       position: absolute;
       top: 21%;
@@ -63,10 +62,7 @@
       transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s;
       z-index: 6;
     }
-    #kinetic-banner.show {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
-    }
+    #kinetic-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
     #date-clock {
       position: absolute;
@@ -146,32 +142,43 @@
     #controls {
       position: absolute;
       inset: 0;
-      background: rgba(15, 18, 26, 0.92);
+      background: rgba(15, 18, 26, 0.93);
       backdrop-filter: blur(8px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      padding: 24px;
+      gap: 11px;
+      padding: 22px;
       z-index: 25;
       text-align: center;
     }
     #controls.hidden { display: none; }
     #controls h2 { font-size: 20px; color: #E5A93C; }
-    #controls p { font-size: 13px; color: #cbd5e1; line-height: 1.5; max-width: 295px; }
+    #controls p { font-size: 12.5px; color: #cbd5e1; line-height: 1.5; max-width: 300px; }
+
+    .toggle-row {
+      display: flex;
+      gap: 10px;
+      font-size: 12px;
+      color: #fde047;
+      background: rgba(255,255,255,0.06);
+      padding: 7px 12px;
+      border-radius: 10px;
+    }
+    .toggle-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 
     .btn {
       background: #E5A93C;
       color: #141920;
       border: none;
-      padding: 12px 20px;
+      padding: 12px 18px;
       border-radius: 12px;
       font-family: 'Prompt', sans-serif;
       font-size: 14px;
       font-weight: 800;
       cursor: pointer;
-      width: 275px;
+      width: 285px;
       box-shadow: 0 6px 20px rgba(229, 169, 60, 0.35);
     }
     .btn.record { background: #dc2626; color: #fff; box-shadow: 0 6px 20px rgba(220, 38, 38, 0.45); }
@@ -179,19 +186,20 @@
 
     #rec-pill {
       position: absolute;
-      bottom: 14px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(220, 38, 38, 0.95);
       border: 1.5px solid #fff;
       padding: 5px 14px;
       border-radius: 20px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #fff;
       z-index: 20;
       cursor: pointer;
       display: none;
+      white-space: nowrap;
     }
 
     #timer-pill {
@@ -230,7 +238,7 @@
   <div id="kinetic-banner">CASE #C01</div>
   <div id="date-clock">⏱️ DATE 03:00</div>
   <div id="timer-pill" onclick="resetShow()">00.0s / 59.5s ↻</div>
-  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลังอัดวิดีโอ... กดเพื่อหยุดและดาวน์โหลด</div>
+  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลังอัด MP4 (ภาพ+ซับ+เพลง+เสียง)... กดหยุด</div>
 
   <div id="hud-overlay">
     <div>
@@ -248,12 +256,16 @@
   </div>
 
   <div id="controls">
-    <h2>🎬 โต๊ะสืบเบาะแส Final Cut</h2>
-    <p>อัปเดตแสงเงาแบบภาพยนตร์ + <b>แก้ข้อความและอีโมจิไม่ซ้อนหัว</b> พร้อมระบบอัดวิดีโอพร้อมเสียง!</p>
+    <h2>🎬 โต๊ะสืบเบาะแส MP4 Studio</h2>
+    <p>รวม <b>ภาพ 3D + ซับไตเติล + ดนตรี BGM + เสียง SFX + เสียงพากย์</b> ดาวน์โหลดเป็นไฟล์ <b>.mp4</b> จบในปุ่มเดียว!</p>
+    <div class="toggle-row">
+      <label><input type="checkbox" id="chk-bgm" checked> 🎵 ดนตรีสืบสวน (BGM)</label>
+      <label><input type="checkbox" id="chk-sfx" checked> 🔔 เสียงเอฟเฟกต์ (SFX)</label>
+    </div>
     <input type="file" id="audio-input" accept="audio/*" style="display:none" />
-    <button class="btn" onclick="triggerAudioSelect(false)">📂 เลือกเสียง CO1_voice.wav (ดูพรีวิว)</button>
-    <button class="btn record" onclick="triggerAudioSelect(true)">🔴 เลือกเสียง + อัดวิดีโอดาวน์โหลดอัตโนมัติ</button>
-    <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ทดสอบดูภาพอย่างเดียว (ยังไม่ใส่เสียง)</button>
+    <button class="btn record" onclick="triggerAudioSelect(true)">🔴 เลือกเสียง + บันทึกเป็นไฟล์ MP4 ทันที</button>
+    <button class="btn" onclick="triggerAudioSelect(false)">📂 เลือกเสียง (ดูพรีวิวพร้อมเพลง & SFX)</button>
+    <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ทดสอบดูภาพ + เพลง (ยังไม่ใส่เสียงพากย์)</button>
   </div>
 </div>
 
@@ -265,9 +277,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=30"></script>
-<script src="character.js?v=30"></script>
-<script src="environment.js?v=30"></script>
+<script src="textures.js?v=31"></script>
+<script src="character.js?v=31"></script>
+<script src="environment.js?v=31"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -279,12 +291,18 @@
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
 
+  // Offscreen Compositor Canvas สำหรับรวม 3D + ซับไตเติล + การ์ดหัวข้อ ลงไฟล์ MP4
+  const exportCanvas = document.createElement('canvas');
+  exportCanvas.width = 720;
+  exportCanvas.height = 1280;
+  const exCtx = exportCanvas.getContext('2d');
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x212636);
   scene.fog = new THREE.FogExp2(0x212636, 0.015);
 
   const camera = new THREE.PerspectiveCamera(40, 9 / 16, 0.1, 80);
-  camera.position.set(5.2, 4.8, 5.4);
+  camera.position.set(4.5, 3.2, 4.7);
 
   const hemi = new THREE.HemisphereLight(0xffe6bd, 0x262b3d, 0.58);
   scene.add(hemi);
@@ -298,8 +316,8 @@
   scene.add(sun);
 
   const env = StudioEnvironment.build(scene);
-  const CAFE_X = env.CAFE_X;   // X = 11.0
-  const ARENA_X = env.ARENA_X; // X = 22.0
+  const CAFE_X = env.CAFE_X;
+  const ARENA_X = env.ARENA_X;
 
   const redSpot = new THREE.PointLight(0xff2a3c, 0, 8);
   redSpot.position.set(CAFE_X, 2.5, 0.2);
@@ -324,7 +342,6 @@
 
   scene.add(detective.mesh, dateMan.mesh, dateWoman.mesh, demon.mesh);
 
-  // สติกเกอร์อารมณ์ลอยสูงเหนือศีรษะและเยื้องข้าง (ไม่ทับหัวตัวละคร!)
   function createEmoteSprite() {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
@@ -406,22 +423,98 @@
   scene.add(chartGroup);
 
   const timeline = [
-    { t: 0.0,  scene: 1, set: 'hq',    mood: 'neutral', action: 'talk',    emote: null,       kin: 'CASE #C01',   tag: "JOURNAL OF RESEARCH IN PERSONALITY", title: "งานวิจัยจิตวิทยา Speed Dating", sub: "งานวิจัยที่ตีพิมพ์ในวารสาร<br><span class='hl'>Journal of Research in Personality</span> เผยว่า..." },
-    { t: 4.2,  scene: 2, set: 'cafe',  mood: 'shock',   action: 'shock',   emote: 'shock',    kin: 'PLOT TWIST',  tag: "คาเฟ่ดาดฟ้า • Speed Dating", title: "ถูกเลือกเดตต่อ มากกว่าคนปกติ!", sub: "คนที่มีนิสัย <span class='danger'>ไซโคพาธ</span> และ <span class='danger'>ซาดิสม์</span><br>ถูกเลือกไปเดตต่อรอบสอง มากกว่าคนปกติครับ" },
-    { t: 9.2,  scene: 3, set: 'hq',    mood: 'analyze', action: 'walk',    emote: 'idea',     kin: '',            tag: "การทดลอง • ม.แอละแบมา", title: "ทดสอบ Speed Dating 561 เดต", sub: "ทีมวิจัยจากมหาวิทยาลัยแอละแบมา<br>ทดสอบ <span class='hl'>Speed Dating รอบละ 3 นาที</span>" },
-    { t: 13.5, scene: 3, set: 'hq',    mood: 'neutral', action: 'talk',    emote: null,       kin: '561 DATES',   tag: "กลุ่มตัวอย่างจริง", title: "นักศึกษา 129 คน • 561 เดต", sub: "กับนักศึกษา <span class='hl'>129 คน</span><br>รวมทั้งหมด <span class='hl'>561 เดต</span>" },
-    { t: 17.2, scene: 4, set: 'arena', mood: 'neutral', action: 'talk',    emote: null,       kin: '+25% RATE',   tag: "สถิติโอกาสถูกขอเดตต่อ", title: "ไซโคพาธ +25% | ซาดิสม์ +28%", sub: "คนที่มีคะแนนไซโคพาธสูง<br>มีโอกาสถูกขอเดตต่อเพิ่มขึ้น <span class='hl'>25%</span>" },
-    { t: 21.5, scene: 4, set: 'arena', mood: 'shock',   action: 'shock',   emote: null,       kin: '+28% SADIST', tag: "สถิติโอกาสถูกขอเดตต่อ", title: "สายซาดิสม์พุ่งสูงถึง +28%", sub: "และสายซาดิสม์<br>พุ่งสูงถึง <span class='danger'>28%</span>!" },
-    { t: 25.0, scene: 5, set: 'hq',    mood: 'analyze', action: 'analyze', emote: 'question', kin: 'WHY?',        tag: "ตั้งข้อสันนิษฐาน", title: "ทำไมคนใจร้ายถึงน่าดึงดูด?", sub: "ทำไมคนใจร้ายถึงดูน่าดึงดูด<br>ใน <span class='hl'>3 นาทีแรก</span>?" },
-    { t: 29.2, scene: 5, set: 'hq',    mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'ILLUSION',    tag: "คำตอบจากผลวิเคราะห์", title: "ภาพลวงตาของบุคลิกภาพ", sub: "คำตอบจากผลวิเคราะห์คือ<br><span class='hl'>ภาพลวงตาของบุคลิกภาพ</span> ครับ" },
-    { t: 33.8, scene: 6, set: 'cafe',  mood: 'happy',   action: 'gesture', emote: 'charm',    kin: '',            tag: "กลไกสมองมนุษย์ • คาเฟ่ดาดฟ้า", title: "ตลก & เข้าสังคมเก่ง", sub: "สมองตีความนิสัยหุนหันพลันแล่นของไซโคพาธ<br>ว่าเป็นคน <span class='hl'>ตลกและเข้าสังคมเก่ง</span>" },
-    { t: 39.2, scene: 6, set: 'cafe',  mood: 'blush',   action: 'laugh',   emote: 'charm',    kin: '',            tag: "เสน่ห์หลอกตา", title: "เสน่ห์ดึงดูดทางกายภาพ", sub: "แถมมองคนที่มีแนวโน้มซาดิสม์<br>ว่ามี <span class='hl'>เสน่ห์ดึงดูดทางกายภาพ</span>" },
-    { t: 44.0, scene: 7, set: 'cafe',  mood: 'shock',   action: 'recoil',  emote: 'shock',    kin: 'NO EMPATHY',  tag: "จุดบอดอันตราย", title: "ขาดความเห็นอกเห็นใจ", sub: "โดยที่คู่เดตไม่ทันเห็นเลยว่า<br>อีกฝ่าย <span class='danger'>ขาดความเห็นอกเห็นใจ</span>" },
-    { t: 49.0, scene: 8, set: 'hq',    mood: 'analyze', action: 'analyze', emote: 'shock',    kin: 'THE TRAP',    tag: "สรุปคดี #C01", title: "กับดักของความประทับใจแรก", sub: "นี่คือ <span class='danger'>กับดักของความประทับใจแรก</span> ครับ<br>สมองเราแพ้ทางเสน่ห์ผิวเผินเสมอ" },
-    { t: 54.0, scene: 8, set: 'hq',    mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'FOLLOW CLUE', tag: "โต๊ะสืบเบาะแส • @tohsueb.clue", title: "กดติดตามไว้แกะรอยต่อ!", sub: "อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก<br>กดติดตาม <span class='hl'>โต๊ะสืบเบาะแส</span> ไว้เลยครับ!" }
+    { t: 0.0,  scene: 1, set: 'hq',    mood: 'neutral', action: 'talk',    emote: null,       kin: 'CASE #C01',   tag: "JOURNAL OF RESEARCH IN PERSONALITY", title: "งานวิจัยจิตวิทยา Speed Dating", sub: "งานวิจัยที่ตีพิมพ์ในวารสาร<br><span class='hl'>Journal of Research in Personality</span> เผยว่า...", plainSub: ["งานวิจัยที่ตีพิมพ์ในวารสาร", "Journal of Research in Personality เผยว่า..."] },
+    { t: 4.2,  scene: 2, set: 'cafe',  mood: 'shock',   action: 'shock',   emote: 'shock',    kin: 'PLOT TWIST',  tag: "คาเฟ่ดาดฟ้า • Speed Dating", title: "ถูกเลือกเดตต่อ มากกว่าคนปกติ!", sub: "คนที่มีนิสัย <span class='danger'>ไซโคพาธ</span> และ <span class='danger'>ซาดิสม์</span><br>ถูกเลือกไปเดตต่อรอบสอง มากกว่าคนปกติครับ", plainSub: ["คนที่มีนิสัย ไซโคพาธ และ ซาดิสม์", "ถูกเลือกไปเดตต่อรอบสอง มากกว่าคนปกติครับ"] },
+    { t: 9.2,  scene: 3, set: 'hq',    mood: 'analyze', action: 'walk',    emote: 'idea',     kin: '',            tag: "การทดลอง • ม.แอละแบมา", title: "ทดสอบ Speed Dating 561 เดต", sub: "ทีมวิจัยจากมหาวิทยาลัยแอละแบมา<br>ทดสอบ <span class='hl'>Speed Dating รอบละ 3 นาที</span>", plainSub: ["ทีมวิจัยจากมหาวิทยาลัยแอละแบมา", "ทดสอบ Speed Dating รอบละ 3 นาที"] },
+    { t: 13.5, scene: 3, set: 'hq',    mood: 'neutral', action: 'talk',    emote: null,       kin: '561 DATES',   tag: "กลุ่มตัวอย่างจริง", title: "นักศึกษา 129 คน • 561 เดต", sub: "กับนักศึกษา <span class='hl'>129 คน</span><br>รวมทั้งหมด <span class='hl'>561 เดต</span>", plainSub: ["กับนักศึกษา 129 คน", "รวมทั้งหมด 561 เดต"] },
+    { t: 17.2, scene: 4, set: 'arena', mood: 'neutral', action: 'talk',    emote: null,       kin: '+25% RATE',   tag: "สถิติโอกาสถูกขอเดตต่อ", title: "ไซโคพาธ +25% | ซาดิสม์ +28%", sub: "คนที่มีคะแนนไซโคพาธสูง<br>มีโอกาสถูกขอเดตต่อเพิ่มขึ้น <span class='hl'>25%</span>", plainSub: ["คนที่มีคะแนนไซโคพาธสูง", "มีโอกาสถูกขอเดตต่อเพิ่มขึ้น 25%"] },
+    { t: 21.5, scene: 4, set: 'arena', mood: 'shock',   action: 'shock',   emote: null,       kin: '+28% SADIST', tag: "สถิติโอกาสถูกขอเดตต่อ", title: "สายซาดิสม์พุ่งสูงถึง +28%", sub: "และสายซาดิสม์<br>พุ่งสูงถึง <span class='danger'>28%</span>!", plainSub: ["และสายซาดิสม์", "พุ่งสูงถึง 28%!"] },
+    { t: 25.0, scene: 5, set: 'hq',    mood: 'analyze', action: 'analyze', emote: 'question', kin: 'WHY?',        tag: "ตั้งข้อสันนิษฐาน", title: "ทำไมคนใจร้ายถึงน่าดึงดูด?", sub: "ทำไมคนใจร้ายถึงดูน่าดึงดูด<br>ใน <span class='hl'>3 นาทีแรก</span>?", plainSub: ["ทำไมคนใจร้ายถึงดูน่าดึงดูด", "ใน 3 นาทีแรก?"] },
+    { t: 29.2, scene: 5, set: 'hq',    mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'ILLUSION',    tag: "คำตอบจากผลวิเคราะห์", title: "ภาพลวงตาของบุคลิกภาพ", sub: "คำตอบจากผลวิเคราะห์คือ<br><span class='hl'>ภาพลวงตาของบุคลิกภาพ</span> ครับ", plainSub: ["คำตอบจากผลวิเคราะห์คือ", "ภาพลวงตาของบุคลิกภาพ ครับ"] },
+    { t: 33.8, scene: 6, set: 'cafe',  mood: 'happy',   action: 'gesture', emote: 'charm',    kin: '',            tag: "กลไกสมองมนุษย์ • คาเฟ่ดาดฟ้า", title: "ตลก & เข้าสังคมเก่ง", sub: "สมองตีความนิสัยหุนหันพลันแล่นของไซโคพาธ<br>ว่าเป็นคน <span class='hl'>ตลกและเข้าสังคมเก่ง</span>", plainSub: ["สมองตีความนิสัยหุนหันพลันแล่นของไซโคพาธ", "ว่าเป็นคน ตลกและเข้าสังคมเก่ง"] },
+    { t: 39.2, scene: 6, set: 'cafe',  mood: 'blush',   action: 'laugh',   emote: 'charm',    kin: '',            tag: "เสน่ห์หลอกตา", title: "เสน่ห์ดึงดูดทางกายภาพ", sub: "แถมมองคนที่มีแนวโน้มซาดิสม์<br>ว่ามี <span class='hl'>เสน่ห์ดึงดูดทางกายภาพ</span>", plainSub: ["แถมมองคนที่มีแนวโน้มซาดิสม์", "ว่ามี เสน่ห์ดึงดูดทางกายภาพ"] },
+    { t: 44.0, scene: 7, set: 'cafe',  mood: 'shock',   action: 'recoil',  emote: 'shock',    kin: 'NO EMPATHY',  tag: "จุดบอดอันตราย", title: "ขาดความเห็นอกเห็นใจ", sub: "โดยที่คู่เดตไม่ทันเห็นเลยว่า<br>อีกฝ่าย <span class='danger'>ขาดความเห็นอกเห็นใจ</span>", plainSub: ["โดยที่คู่เดตไม่ทันเห็นเลยว่า", "อีกฝ่าย ขาดความเห็นอกเห็นใจ"] },
+    { t: 49.0, scene: 8, set: 'hq',    mood: 'analyze', action: 'analyze', emote: 'shock',    kin: 'THE TRAP',    tag: "สรุปคดี #C01", title: "กับดักของความประทับใจแรก", sub: "นี่คือ <span class='danger'>กับดักของความประทับใจแรก</span> ครับ<br>สมองเราแพ้ทางเสน่ห์ผิวเผินเสมอ", plainSub: ["นี่คือ กับดักของความประทับใจแรก ครับ", "สมองเราแพ้ทางเสน่ห์ผิวเผินเสมอ"] },
+    { t: 54.0, scene: 8, set: 'hq',    mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'FOLLOW CLUE', tag: "โต๊ะสืบเบาะแส • @tohsueb.clue", title: "กดติดตามไว้แกะรอยต่อ!", sub: "อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก<br>กดติดตาม <span class='hl'>โต๊ะสืบเบาะแส</span> ไว้เลยครับ!", plainSub: ["อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก", "กดติดตาม โต๊ะสืบเบาะแส ไว้เลยครับ!"] }
   ];
 
-  let audioEl = null, audioCtx = null, analyser = null, dataArray = null;
+  // =========================================================================
+  // Web Audio Synthesizer: ดนตรี BGM แนวสืบสวน + เสียงเอฟเฟกต์ (SFX) สดในโค้ด!
+  // =========================================================================
+  let audioEl = null, audioCtx = null, analyser = null, dataArray = null, masterDest = null;
+  let bgmTimer = null;
+
+  function initAudioEngine() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterDest = audioCtx.createMediaStreamDestination();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playSFX(type) {
+    if (!document.getElementById('chk-sfx').checked || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (masterDest) gain.connect(masterDest);
+
+    if (type === 'pop') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.start(now); osc.stop(now + 0.12);
+    } else if (type === 'whoosh') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.25);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.start(now); osc.stop(now + 0.28);
+    } else if (type === 'shock') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(130, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.38);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc.start(now); osc.stop(now + 0.42);
+    }
+  }
+
+  function startDetectiveBGM() {
+    if (!document.getElementById('chk-bgm').checked || !audioCtx) return;
+    stopDetectiveBGM();
+    const notes = [110, 130.81, 146.83, 130.81, 98, 110, 130.81, 164.81]; // A minor mystery groove
+    let step = 0;
+    bgmTimer = setInterval(() => {
+      if (!isPlaying || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(notes[step % notes.length], now);
+      gain.gain.setValueAtTime(0.045, now); // คลอเบาๆ ไม่กลบเสียงพากย์
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (masterDest) gain.connect(masterDest);
+      osc.start(now);
+      osc.stop(now + 0.34);
+      step++;
+    }, 380);
+  }
+
+  function stopDetectiveBGM() {
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+  }
+
+  // =========================================================================
+  // ระบบอัด MP4 พร้อมรวมภาพ 3D + ซับไตเติล + การ์ด + เพลง + เสียงพูด
+  // =========================================================================
   let isPlaying = false, demoMode = false, startTime = 0, stepStartTime = 0;
   let shouldAutoRecord = false, mediaRecorder = null, recordedChunks = [];
   const TOTAL_DURATION = 59.5;
@@ -431,20 +524,19 @@
     document.getElementById('audio-input').click();
   }
 
-  function startRecording(audioDestStream) {
+  function startRecording() {
     try {
-      const canvasStream = canvas.captureStream(30);
-      const tracks = [...canvasStream.getVideoTracks()];
-      if (audioDestStream) {
-        tracks.push(...audioDestStream.getAudioTracks());
-      }
+      const videoStream = exportCanvas.captureStream(30);
+      const tracks = [...videoStream.getVideoTracks()];
+      if (masterDest) tracks.push(...masterDest.getAudioTracks());
+
       const combinedStream = new MediaStream(tracks);
       const mimeType = MediaRecorder.isTypeSupported('video/mp4')
         ? 'video/mp4'
         : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm');
 
       recordedChunks = [];
-      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 6000000 });
+      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 7500000 });
       mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = () => {
         const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
@@ -461,11 +553,12 @@
       mediaRecorder.start(500);
       document.getElementById('rec-pill').style.display = 'block';
     } catch (err) {
-      alert('เบราว์เซอร์ไม่รองรับการอัดอัตโนมัติ: ' + err.message + ' (ใช้ Screen Recording ของ iPad ได้เลยครับ)');
+      alert('อุปกรณ์ไม่รองรับการอัดอัตโนมัติ: ' + err.message);
     }
   }
 
   function stopAndDownloadRecording() {
+    stopDetectiveBGM();
     if (mediaRecorder && mediaRecorder.state !== 'inactive') {
       mediaRecorder.stop();
     }
@@ -474,36 +567,39 @@
   document.getElementById('audio-input').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
+    initAudioEngine();
+
     audioEl = new Audio(URL.createObjectURL(file));
     audioEl.playbackRate = 1.06;
 
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const src = audioCtx.createMediaElementSource(audioEl);
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
 
-    const audioDest = audioCtx.createMediaStreamDestination();
     src.connect(analyser);
     analyser.connect(audioCtx.destination);
-    src.connect(audioDest);
+    if (masterDest) src.connect(masterDest);
     dataArray = new Uint8Array(analyser.frequencyBinCount);
 
     document.getElementById('controls').classList.add('hidden');
     audioEl.play();
     isPlaying = true;
     demoMode = false;
+    startDetectiveBGM();
 
     if (shouldAutoRecord) {
-      startRecording(audioDest.stream);
+      startRecording();
       audioEl.onended = () => stopAndDownloadRecording();
     }
   });
 
   function startDemoWithoutAudio() {
+    initAudioEngine();
     document.getElementById('controls').classList.add('hidden');
     startTime = performance.now();
     isPlaying = true;
     demoMode = true;
+    startDetectiveBGM();
   }
 
   function resetShow() {
@@ -512,6 +608,81 @@
     isPlaying = false;
     lastStepIndex = -1;
     document.getElementById('controls').classList.remove('hidden');
+  }
+
+  // วาดเลเยอร์ HUD (การ์ด + ซับไตเติล + นาฬิกา) ลงบน exportCanvas เพื่อให้ไฟล์ MP4 มีครบทุกอย่าง!
+  function renderHUDToExportCanvas(currentStep, t, showKin) {
+    exCtx.clearRect(0, 0, 720, 1280);
+    exCtx.drawImage(canvas, 0, 0, 720, 1280);
+
+    // 1. การ์ดหัวข้อด้านบน
+    exCtx.save();
+    exCtx.fillStyle = 'rgba(255, 252, 245, 0.96)';
+    exCtx.beginPath();
+    exCtx.roundRect(44, 72, 632, 102, 20);
+    exCtx.fill();
+    exCtx.fillStyle = '#E5A93C';
+    exCtx.fillRect(44, 72, 12, 102);
+
+    exCtx.fillStyle = '#b87b14';
+    exCtx.font = '800 18px Prompt, sans-serif';
+    exCtx.textAlign = 'center';
+    exCtx.fillText(currentStep.tag, 365, 110);
+
+    exCtx.fillStyle = '#1b222c';
+    exCtx.font = '900 28px Prompt, sans-serif';
+    exCtx.fillText(currentStep.title, 365, 148);
+    exCtx.restore();
+
+    // 2. แบนเนอร์เหนือหัว
+    if (showKin && currentStep.kin) {
+      exCtx.save();
+      exCtx.font = '900 48px Prompt, sans-serif';
+      exCtx.textAlign = 'center';
+      exCtx.lineWidth = 8;
+      exCtx.strokeStyle = '#14171d';
+      exCtx.strokeText(currentStep.kin, 360, 265);
+      exCtx.fillStyle = '#FFD24C';
+      exCtx.fillText(currentStep.kin, 360, 265);
+      exCtx.restore();
+    }
+
+    // 3. นาฬิกาเดตในฉากคาเฟ่
+    if (currentStep.set === 'cafe') {
+      const rem = Math.max(0, 180 - Math.floor((t % 10) * 18));
+      const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+      const ss = String(rem % 60).padStart(2, '0');
+      exCtx.save();
+      exCtx.fillStyle = 'rgba(220, 38, 38, 0.94)';
+      exCtx.beginPath();
+      exCtx.roundRect(24, 20, 185, 42, 21);
+      exCtx.fill();
+      exCtx.strokeStyle = '#ffffff';
+      exCtx.lineWidth = 3;
+      exCtx.stroke();
+      exCtx.fillStyle = '#ffffff';
+      exCtx.font = '800 19px Prompt, sans-serif';
+      exCtx.textAlign = 'center';
+      exCtx.fillText(`⏱️ DATE ${mm}:${ss}`, 116, 48);
+      exCtx.restore();
+    }
+
+    // 4. ซับไตเติลด้านล่าง
+    if (currentStep.plainSub) {
+      exCtx.save();
+      exCtx.font = '900 32px Prompt, sans-serif';
+      exCtx.textAlign = 'center';
+      exCtx.lineJoin = 'round';
+      exCtx.lineWidth = 8;
+      exCtx.strokeStyle = '#000000';
+      currentStep.plainSub.forEach((line, idx) => {
+        const yPos = 1115 + idx * 44;
+        exCtx.strokeText(line, 360, yPos);
+        exCtx.fillStyle = idx === 1 ? '#FFD24C' : '#ffffff';
+        exCtx.fillText(line, 360, yPos);
+      });
+      exCtx.restore();
+    }
   }
 
   const topCard = document.getElementById('top-card');
@@ -523,8 +694,8 @@
   const dateClock = document.getElementById('date-clock');
   const b1 = document.getElementById('b1'), b2 = document.getElementById('b2'), b3 = document.getElementById('b3');
 
-  let lastStepIndex = -1;
-  const camPos = new THREE.Vector3(5.0, 4.6, 5.2);
+  let lastStepIndex = -1, lastSet = '';
+  const camPos = new THREE.Vector3(4.5, 3.2, 4.7);
   const camLook = new THREE.Vector3(0.0, 1.0, 0.0);
 
   function animate(now) {
@@ -554,6 +725,16 @@
       subBox.innerHTML = currentStep.sub;
       emoteBadge.setEmote(currentStep.emote);
 
+      // เล่นเสียงเอฟเฟกต์อัตโนมัติตามจังหวะฉาก
+      if (currentStep.set !== lastSet) {
+        playSFX('whoosh');
+        lastSet = currentStep.set;
+      } else if (currentStep.mood === 'shock') {
+        playSFX('shock');
+      } else {
+        playSFX('pop');
+      }
+
       topCard.classList.remove('show');
       void topCard.offsetWidth;
       topCard.classList.add('show');
@@ -566,9 +747,8 @@
       }
     }
 
-    if (t - stepStartTime > 1.35) {
-      kinBanner.classList.remove('show');
-    }
+    const showKin = (t - stepStartTime <= 1.35);
+    if (!showKin) kinBanner.classList.remove('show');
 
     b1.classList.toggle('show', t >= 10.2 && t < 17.2);
     b2.classList.toggle('show', t >= 13.5 && t < 17.2);
@@ -670,7 +850,6 @@
       sit: false
     });
 
-    // อีโมจิลอยสูงเหนือศีรษะและเยื้องไปทางขวา ไม่ซ้อนทับหัวตัวละคร 100%!
     if (emoteBadge.mesh.visible) {
       const isHQ = (currentStep.set === 'hq');
       const targetChar = isHQ ? detective.mesh : dateWoman.mesh;
@@ -682,18 +861,19 @@
       emoteBadge.mesh.lookAt(camera.position);
     }
 
+    // มุมกล้องระดับสายตา (Eye-Level Cinema Framing) เห็นสีหน้าและท่าทางชัดเจนขึ้น
     if (sc === 1) {
-      const zoom = Math.min(1.1, t * 0.22);
-      camPos.set(4.8 - zoom, 4.4 - zoom * 0.75, 5.0 - zoom);
-      camLook.set(-0.05, 1.0, -0.05);
+      const zoom = Math.min(1.0, t * 0.2);
+      camPos.set(4.3 - zoom, 2.8 - zoom * 0.45, 4.5 - zoom);
+      camLook.set(0.0, 0.95, 0.0);
     } else if (sc === 2) {
-      camPos.set(CAFE_X + 1.1, 2.75, 4.6);
-      camLook.set(CAFE_X, 0.92, -0.15);
+      camPos.set(CAFE_X + 0.9, 1.85, 4.4);
+      camLook.set(CAFE_X, 0.88, -0.1);
     } else if (sc === 3) {
-      camPos.set(2.6, 2.2, 2.8);
-      camLook.set(0.05, 0.9, 0.35);
+      camPos.set(2.4, 1.75, 2.6);
+      camLook.set(0.05, 0.92, 0.35);
     } else if (sc === 4) {
-      camPos.set(ARENA_X + 3.4, 2.8, 3.6);
+      camPos.set(ARENA_X + 3.2, 2.2, 3.4);
       camLook.set(ARENA_X, 0.9, 0);
       const p1 = Math.min(1, Math.max(0, (t - 17.2) / 1.3));
       const p2 = Math.min(1, Math.max(0, (t - 21.2) / 1.1));
@@ -704,24 +884,28 @@
       barPsycho.lblMesh.position.y = barPsycho.mesh.scale.y + 0.3;
       barSadist.lblMesh.position.y = barSadist.mesh.scale.y + 0.3;
     } else if (sc === 5) {
-      camPos.set(2.3, 1.95, 2.5);
-      camLook.set(0.35, 0.95, 0.25);
+      camPos.set(2.1, 1.55, 2.3);
+      camLook.set(0.35, 0.98, 0.25);
     } else if (sc === 6) {
-      camPos.set(CAFE_X + 0.2, 2.1, 4.25);
-      camLook.set(CAFE_X, 0.88, 0.05);
+      camPos.set(CAFE_X + 0.15, 1.55, 4.1);
+      camLook.set(CAFE_X, 0.85, 0.05);
     } else if (sc === 7) {
-      camPos.set(CAFE_X + 0.25, 2.25, 4.65);
-      camLook.set(CAFE_X - 0.05, 0.9, 0.05);
+      camPos.set(CAFE_X + 0.2, 1.65, 4.5);
+      camLook.set(CAFE_X - 0.05, 0.88, 0.05);
     } else if (sc === 8) {
-      const pull = Math.min(1.5, (t - 49.0) * 0.15);
-      camPos.set(3.0 + pull, 2.6 + pull * 0.75, 3.2 + pull);
-      camLook.set(0.05, 1.0, 0.05);
+      const pull = Math.min(1.4, (t - 49.0) * 0.14);
+      camPos.set(2.6 + pull, 1.9 + pull * 0.45, 2.8 + pull);
+      camLook.set(0.1, 0.95, 0.1);
     }
 
     camera.position.lerp(camPos, 0.075);
     camera.lookAt(camLook);
 
     renderer.render(scene, camera);
+
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      renderHUDToExportCanvas(currentStep, t, showKin);
+    }
   }
 
   requestAnimationFrame(animate);
