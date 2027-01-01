@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v36)</title>
+  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v37)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -242,7 +242,7 @@
   <div id="kinetic-banner">CASE #C01</div>
   <div id="date-clock">⏱️ DATE 03:00</div>
   <div id="timer-pill" onclick="resetShow()">00.0s / 59.5s ↻</div>
-  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลัง Export MP4... กดเพื่อหยุดและเซฟ</div>
+  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลัง Export MP4 (59.5s)... กดเพื่อหยุด</div>
 
   <div id="hud-overlay">
     <div>
@@ -261,14 +261,14 @@
 
   <div id="controls">
     <h2>🎬 โต๊ะสืบเบาะแส Export Studio</h2>
-    <p>กด <b>Export วิดีโอ MP4 ทันที</b> แล้วนำไฟล์ไปวางทับเสียงพากย์ใน CapCut / VN ได้เลยครับ!</p>
+    <p>Export วิดีโอ <b>720p (59.5 วินาทีเต็ม)</b> แล้วนำไฟล์ไปวางทับเสียงพากย์ใน CapCut / VN ได้เลยครับ!</p>
     <div class="toggle-row">
       <label><input type="checkbox" id="chk-sub" checked> 💬 ติดซับในคลิป</label>
       <label><input type="checkbox" id="chk-bgm"> 🎵 ดนตรี BGM</label>
       <label><input type="checkbox" id="chk-sfx" checked> 🔔 เสียง SFX</label>
     </div>
     <input type="file" id="audio-input" accept="audio/*" style="display:none" />
-    <button class="btn export" onclick="exportVideoWithoutVoice()">🎬 Export วิดีโอ MP4 ทันที (ไปใส่เสียงทีหลัง)</button>
+    <button class="btn export" onclick="exportVideoWithoutVoice()">🎬 Export วิดีโอ MP4 ทันที (59.5s เป๊ะ)</button>
     <button class="btn record" onclick="triggerAudioSelect(true)">🔴 เลือกไฟล์เสียง + Export MP4 พร้อมเสียง</button>
     <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ดูพรีวิวอย่างเดียว (ยังไม่ Export)</button>
   </div>
@@ -282,9 +282,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=36"></script>
-<script src="character.js?v=36"></script>
-<script src="environment.js?v=36"></script>
+<script src="textures.js?v=37"></script>
+<script src="character.js?v=37"></script>
+<script src="environment.js?v=37"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -443,12 +443,20 @@
   ];
 
   let audioEl = null, audioCtx = null, analyser = null, dataArray = null, masterDest = null;
-  let bgmTimer = null;
+  let bgmTimer = null, silentClockOsc = null;
 
   function initAudioEngine() {
     if (!audioCtx) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       masterDest = audioCtx.createMediaStreamDestination();
+
+      // ส่งคลื่นเสียงเงียบ (gain = 0) ต่อเนื่องเพื่อให้ MP4 ยึดเวลาตามนาฬิกาเสียง ไม่หดเหลือ 52s
+      silentClockOsc = audioCtx.createOscillator();
+      const silentGain = audioCtx.createGain();
+      silentGain.gain.value = 0.00001;
+      silentClockOsc.connect(silentGain);
+      silentGain.connect(masterDest);
+      silentClockOsc.start();
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
   }
@@ -522,12 +530,26 @@
     document.getElementById('audio-input').click();
   }
 
+  function setExportQualityMode(isExporting) {
+    if (isExporting) {
+      // ปรับความเร็วเรนเดอร์ให้ iPad อัดทันทุกเฟรมโดยไม่หดเวลา
+      renderer.setPixelRatio(1);
+      renderer.shadowMap.enabled = false;
+    } else {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+    }
+    renderer.setSize(414, 736);
+  }
+
   function startRecording() {
     try {
+      setExportQualityMode(true);
       renderer.render(scene, camera);
       renderHUDToExportCanvas(timeline[0], 0, true);
 
-      const videoStream = exportCanvas.captureStream(30);
+      // ล็อก 24fps เพื่อไม่ให้เฟรมตกบน iPadOS (ได้ 59.5 วินาทีตรงเป๊ะ)
+      const videoStream = exportCanvas.captureStream(24);
       const tracks = [...videoStream.getVideoTracks()];
       if (masterDest && masterDest.stream) {
         tracks.push(...masterDest.stream.getAudioTracks());
@@ -542,20 +564,22 @@
       mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 7500000 });
       mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = () => {
+        setExportQualityMode(false);
         const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
         const blob = new Blob(recordedChunks, { type: mimeType });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `tohsueb_C01.${ext}`;
+        a.download = 'tohsueb_C01.' + ext;
         document.body.appendChild(a);
         a.click();
         a.remove();
         document.getElementById('rec-pill').style.display = 'none';
       };
-      mediaRecorder.start(500);
+      mediaRecorder.start(250);
       document.getElementById('rec-pill').style.display = 'block';
     } catch (err) {
+      setExportQualityMode(false);
       alert('อุปกรณ์ไม่รองรับการอัดอัตโนมัติ: ' + err.message);
     }
   }
@@ -612,6 +636,7 @@
 
   function startDemoWithoutAudio() {
     initAudioEngine();
+    setExportQualityMode(false);
     document.getElementById('controls').classList.add('hidden');
     startTime = performance.now();
     isPlaying = true;
