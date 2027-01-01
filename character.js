@@ -1,5 +1,20 @@
-// character.js - 2.5D Hand-Drawn Ink & Cel-Shaded Character Sprite in 3D Space
+// character.js - 2.5D Hand-Drawn Ink & Cel-Shaded Character Sprite (iPad Safari Safe)
 const StudioCharacter = (() => {
+  // ฟังก์ชันวาดสี่เหลี่ยมมุมมนที่รองรับทุกเบราว์เซอร์ (แทน roundRect)
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
   function create(options = {}) {
     const isDetective = !!options.isDetective;
     const isFemale = !!options.isFemale;
@@ -12,10 +27,10 @@ const StudioCharacter = (() => {
     const ctx = canvas.getContext('2d');
 
     const texture = new THREE.CanvasTexture(canvas);
-    texture.anisotropy = 8;
+    texture.anisotropy = 4;
 
     let currentMood = 'neutral';
-    let currentMouth = 0; // 0 = closed, 1 = mid, 2 = open
+    let currentMouth = 0;
     let isBlinking = false;
 
     function drawCharacter() {
@@ -33,18 +48,13 @@ const StudioCharacter = (() => {
       // 1. ขาก้างปลาหมึกดำ + รองเท้า
       ctx.strokeStyle = '#14171d';
       ctx.lineWidth = 22;
-      // ขาซ้าย
       ctx.beginPath();
       ctx.moveTo(465, 760);
       ctx.lineTo(455, 935);
-      ctx.stroke();
-      // ขาขวา
-      ctx.beginPath();
       ctx.moveTo(559, 760);
       ctx.lineTo(569, 935);
       ctx.stroke();
 
-      // รองเท้าการ์ตูน
       ctx.fillStyle = '#14171d';
       ctx.beginPath();
       ctx.ellipse(438, 940, 42, 20, -0.08, 0, Math.PI * 2);
@@ -56,13 +66,12 @@ const StudioCharacter = (() => {
         ctx.fillStyle = '#1c2026';
         ctx.strokeStyle = '#14171d';
         ctx.lineWidth = 18;
-        ctx.beginPath();
-        ctx.roundRect(330, 260, 364, 330, 120);
+        drawRoundRect(ctx, 330, 260, 364, 330, 110);
         ctx.fill();
         ctx.stroke();
       }
 
-      // 2. ลำตัวและเสื้อผ้า (มีแรเงาด้านข้างแบบ Cel-Shading)
+      // 2. ลำตัวและเสื้อผ้า (Cel-Shading)
       ctx.beginPath();
       ctx.moveTo(415, 535);
       ctx.lineTo(609, 535);
@@ -72,21 +81,18 @@ const StudioCharacter = (() => {
       ctx.fillStyle = shirtColor;
       ctx.fill();
 
-      // แรเงาเสื้อฝั่งขวา (สร้างมิติ ไม่แบน)
       ctx.save();
       ctx.clip();
       ctx.fillStyle = shadowColor;
       ctx.fillRect(545, 520, 120, 280);
       ctx.restore();
 
-      // เส้นขอบหมึกดำรอบเสื้อ
       ctx.strokeStyle = '#14171d';
       ctx.lineWidth = 18;
       ctx.stroke();
 
-      // ดีเทลปกเสื้อ + เนกไทดำ (เอกลักษณ์นักสืบ)
+      // ปกเสื้อเชิ้ต + เนกไทดำ (เอกลักษณ์นักสืบ)
       if (isDetective) {
-        // ปกเสื้อเชิ้ต
         ctx.fillStyle = '#ffffff';
         ctx.lineWidth = 12;
         ctx.beginPath();
@@ -97,7 +103,6 @@ const StudioCharacter = (() => {
         ctx.moveTo(569, 535); ctx.lineTo(512, 585); ctx.lineTo(549, 610); ctx.closePath();
         ctx.fill(); ctx.stroke();
 
-        // เนกไทสีดำ
         ctx.fillStyle = '#181b20';
         ctx.beginPath();
         ctx.moveTo(498, 578);
@@ -110,19 +115,18 @@ const StudioCharacter = (() => {
         ctx.stroke();
       }
 
-      // เงาใต้คางตกกระทบบนปกเสื้อ
+      // เงาใต้คาง
       ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
       ctx.beginPath();
       ctx.ellipse(512, 550, 95, 24, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 3. หัวการ์ตูนลายเส้นหมึกดำ + แรเงาแก้มและขอบหน้า
+      // 3. หัวการ์ตูนลายเส้นหมึกดำ + แรเงา
       ctx.beginPath();
       ctx.arc(512, 365, 185, 0, Math.PI * 2);
       ctx.fillStyle = '#fbd8be';
       ctx.fill();
 
-      // แรเงาใบหน้าฝั่งขวา + บลัชแก้มบางๆ
       ctx.save();
       ctx.clip();
       ctx.fillStyle = '#eab896';
@@ -133,7 +137,6 @@ const StudioCharacter = (() => {
       ctx.closePath();
       ctx.fill();
 
-      // แก้มอมชมพูจางๆ
       ctx.fillStyle = 'rgba(244, 114, 114, 0.22)';
       ctx.beginPath();
       ctx.ellipse(415, 425, 28, 16, 0, 0, Math.PI * 2);
@@ -141,21 +144,19 @@ const StudioCharacter = (() => {
       ctx.fill();
       ctx.restore();
 
-      // เส้นขอบหมึกดำรอบหัว
       ctx.strokeStyle = '#14171d';
       ctx.lineWidth = 20;
       ctx.beginPath();
       ctx.arc(512, 365, 185, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 4. ทรงผมลายเส้นวาดมือ (มีช่อผมและไฮไลต์เส้นผม)
+      // 4. ทรงผมลายเส้นวาดมือ
       ctx.fillStyle = '#1c2026';
       ctx.strokeStyle = '#14171d';
       ctx.lineWidth = 18;
       ctx.beginPath();
       ctx.arc(512, 358, 188, Math.PI * 1.03, Math.PI * 1.97);
       if (isDetective) {
-        // แสกกลาง + ปอยผมด้านหน้า
         ctx.lineTo(635, 315);
         ctx.quadraticCurveTo(565, 285, 518, 325);
         ctx.quadraticCurveTo(465, 280, 385, 315);
@@ -166,7 +167,6 @@ const StudioCharacter = (() => {
       ctx.fill();
       ctx.stroke();
 
-      // ปอยผมชี้ด้านบน (เอกลักษณ์นักสืบ)
       if (isDetective) {
         ctx.beginPath();
         ctx.moveTo(505, 174);
@@ -176,23 +176,20 @@ const StudioCharacter = (() => {
         ctx.stroke();
       }
 
-      // เส้นไฮไลต์เงาผม
       ctx.strokeStyle = '#475569';
       ctx.lineWidth = 8;
       ctx.beginPath();
       ctx.arc(512, 355, 145, Math.PI * 1.22, Math.PI * 1.48);
       ctx.stroke();
 
-      // 5. ดวงตา คิ้ว และปาก (คมชัดเห็นรายละเอียดอารมณ์)
+      // 5. คิ้ว ดวงตา และปาก
       ctx.strokeStyle = '#14171d';
       ctx.fillStyle = '#14171d';
-
-      // วาดคิ้วตามอารมณ์
       ctx.lineWidth = 14;
       ctx.beginPath();
       if (currentMood === 'analyze') {
-        ctx.moveTo(415, 345); ctx.lineTo(475, 362); // คิ้วซ้ายขมวดลง
-        ctx.moveTo(609, 345); ctx.lineTo(549, 362); // คิ้วขวาขมวดลง
+        ctx.moveTo(415, 345); ctx.lineTo(475, 362);
+        ctx.moveTo(609, 345); ctx.lineTo(549, 362);
       } else if (currentMood === 'shock') {
         ctx.moveTo(415, 332); ctx.quadraticCurveTo(445, 312, 475, 332);
         ctx.moveTo(549, 332); ctx.quadraticCurveTo(579, 312, 609, 332);
@@ -205,7 +202,6 @@ const StudioCharacter = (() => {
       }
       ctx.stroke();
 
-      // วาดดวงตา (มีแววตาขาว + กะพริบตา + ตาหยีตอนยิ้ม)
       if (isBlinking) {
         ctx.lineWidth = 12;
         ctx.beginPath();
@@ -227,7 +223,6 @@ const StudioCharacter = (() => {
         ctx.arc(577, 392, eyeR, 0, Math.PI * 2);
         ctx.fill();
 
-        // แววตาสีขาว
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.arc(441, 385, 6, 0, Math.PI * 2);
@@ -235,7 +230,6 @@ const StudioCharacter = (() => {
         ctx.fill();
       }
 
-      // วาดปากตามเสียงพูดและอารมณ์
       ctx.fillStyle = '#14171d';
       ctx.strokeStyle = '#14171d';
       ctx.lineWidth = 12;
@@ -257,23 +251,20 @@ const StudioCharacter = (() => {
         ctx.beginPath();
         ctx.ellipse(512, 472, 26, 24, 0, 0, Math.PI * 2);
         ctx.fill();
-        // ลิ้นสีแดงด้านใน
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();
         ctx.ellipse(512, 484, 15, 9, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 6. แขนก้างปลา มือก้อนกลม และพร็อพประจำตัวนักสืบ
+      // 6. แขนก้างปลา มือก้อนกลม และพร็อพนักสืบ
       ctx.strokeStyle = '#14171d';
       ctx.lineWidth = 18;
-      // แขนซ้ายถือสมุดมัสตาร์ด
       ctx.beginPath();
       ctx.moveTo(402, 585);
       ctx.quadraticCurveTo(340, 650, 385, 700);
       ctx.stroke();
 
-      // แขนขวาถือแว่นขยาย (ยกขึ้นเวลาวิเคราะห์)
       const magLift = (currentMood === 'analyze') ? -85 : 0;
       ctx.beginPath();
       ctx.moveTo(622, 585);
@@ -281,18 +272,15 @@ const StudioCharacter = (() => {
       ctx.stroke();
 
       if (isDetective) {
-        // สมุดโน้ตสีเหลืองมัสตาร์ดสันห่วง
         ctx.save();
         ctx.translate(365, 685);
         ctx.rotate(-0.18);
         ctx.fillStyle = '#E5A93C';
         ctx.strokeStyle = '#14171d';
         ctx.lineWidth = 12;
-        ctx.beginPath();
-        ctx.roundRect(-55, -70, 110, 140, 12);
+        drawRoundRect(ctx, -55, -70, 110, 140, 12);
         ctx.fill();
         ctx.stroke();
-        // เส้นสันห่วง
         for (let y = -45; y <= 45; y += 22) {
           ctx.beginPath();
           ctx.moveTo(-65, y); ctx.lineTo(-45, y);
@@ -300,17 +288,15 @@ const StudioCharacter = (() => {
         }
         ctx.restore();
 
-        // แว่นขยายขอบทองเหลืองเลนส์ใส
         ctx.save();
         ctx.translate(655, 675 + magLift);
         ctx.rotate(0.35);
-        // ด้ามจับ
         ctx.strokeStyle = '#14171d';
         ctx.lineWidth = 16;
         ctx.beginPath();
         ctx.moveTo(0, 15); ctx.lineTo(0, 85);
         ctx.stroke();
-        // เลนส์ใส + ขอบทอง
+
         ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
         ctx.strokeStyle = '#d97706';
         ctx.lineWidth = 14;
@@ -318,7 +304,7 @@ const StudioCharacter = (() => {
         ctx.arc(0, -35, 48, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        // เส้นขอบหมึกดำรอบแว่น
+
         ctx.strokeStyle = '#14171d';
         ctx.lineWidth = 6;
         ctx.beginPath();
@@ -327,7 +313,6 @@ const StudioCharacter = (() => {
         ctx.restore();
       }
 
-      // มือก้อนกลม (Mitten Hands) ทับบนด้ามจับ
       ctx.fillStyle = '#fbd8be';
       ctx.strokeStyle = '#14171d';
       ctx.lineWidth = 14;
@@ -345,7 +330,6 @@ const StudioCharacter = (() => {
 
     drawCharacter();
 
-    // สร้างแผ่นเพลต 2.5D ตั้งในโลก 3D (รับเงาและหันหน้าเข้าหากล้อง)
     const planeGeo = new THREE.PlaneGeometry(2.5, 2.5);
     const planeMat = new THREE.MeshStandardMaterial({
       map: texture,
@@ -370,7 +354,6 @@ const StudioCharacter = (() => {
         drawCharacter();
       }
 
-      // ขยับเด้งดึ๋งนุ่มนวลแบบแอนิเมชัน 2.5D
       mesh.position.y = 1.25 + Math.abs(Math.sin(t * 4.5)) * 0.035;
       mesh.rotation.z = Math.sin(t * 2.2) * 0.03;
     }
