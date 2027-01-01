@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Theatrical Studio (v22)</title>
+  <title>โต๊ะสืบเบาะแส C01 - Final Deadline Cut (v30)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -29,12 +29,11 @@
     }
     canvas#three-canvas { width: 100%; height: 100%; display: block; }
 
-    /* Animated Film Grain เพิ่มความสมจริงแบบภาพยนตร์ */
     #grain-overlay {
       position: absolute;
       inset: -20px;
       pointer-events: none;
-      opacity: 0.065;
+      opacity: 0.06;
       background-image: radial-gradient(#000 1.1px, transparent 0);
       background-size: 4px 4px;
       animation: grainShift 0.25s steps(2) infinite;
@@ -45,23 +44,24 @@
       100% { transform: translate(2px, -1px); }
     }
 
+    /* ย้ายตำแหน่งแบนเนอร์ขึ้นเหนือศีรษะตัวละคร (top: 21%) ไม่ซ้อนทับหน้าอีกต่อไป! */
     #kinetic-banner {
       position: absolute;
-      top: 36%;
+      top: 21%;
       left: 50%;
-      transform: translate(-50%, -50%) scale(0.72);
-      font-size: 40px;
+      transform: translate(-50%, -50%) scale(0.75);
+      font-size: 30px;
       font-weight: 900;
-      letter-spacing: 2px;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.95);
-      -webkit-text-stroke: 2px #14171d;
-      text-shadow: 0 10px 28px rgba(0,0,0,0.75);
+      color: #FFD24C;
+      -webkit-text-stroke: 1.8px #14171d;
+      text-shadow: 0 6px 18px rgba(0,0,0,0.85);
       pointer-events: none;
       opacity: 0;
       white-space: nowrap;
       transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s;
-      z-index: 5;
+      z-index: 6;
     }
     #kinetic-banner.show {
       opacity: 1;
@@ -91,7 +91,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 44px 16px 62px 16px;
+      padding: 42px 16px 60px 16px;
       z-index: 8;
     }
 
@@ -99,7 +99,7 @@
       align-self: center;
       background: rgba(255, 252, 245, 0.96);
       color: #1b222c;
-      padding: 10px 15px;
+      padding: 9px 14px;
       border-radius: 12px;
       border-left: 6px solid #E5A93C;
       box-shadow: 0 10px 25px rgba(0,0,0,0.35);
@@ -248,8 +248,8 @@
   </div>
 
   <div id="controls">
-    <h2>🎬 โต๊ะสืบเบาะแส Studio Pro</h2>
-    <p>เพิ่ม <b>Noise Bump Map</b> สมจริง พร้อมระบบ <b>อัดและดาวน์โหลดไฟล์วิดีโอ</b> ลงเครื่อง iPad ได้ทันที!</p>
+    <h2>🎬 โต๊ะสืบเบาะแส Final Cut</h2>
+    <p>อัปเดตแสงเงาแบบภาพยนตร์ + <b>แก้ข้อความและอีโมจิไม่ซ้อนหัว</b> พร้อมระบบอัดวิดีโอพร้อมเสียง!</p>
     <input type="file" id="audio-input" accept="audio/*" style="display:none" />
     <button class="btn" onclick="triggerAudioSelect(false)">📂 เลือกเสียง CO1_voice.wav (ดูพรีวิว)</button>
     <button class="btn record" onclick="triggerAudioSelect(true)">🔴 เลือกเสียง + อัดวิดีโอดาวน์โหลดอัตโนมัติ</button>
@@ -265,9 +265,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=22"></script>
-<script src="character.js?v=22"></script>
-<script src="environment.js?v=22"></script>
+<script src="textures.js?v=30"></script>
+<script src="character.js?v=30"></script>
+<script src="environment.js?v=30"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -277,19 +277,19 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.94;
+  renderer.toneMappingExposure = 0.92;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x262b3d);
-  scene.fog = new THREE.FogExp2(0x262b3d, 0.015);
+  scene.background = new THREE.Color(0x212636);
+  scene.fog = new THREE.FogExp2(0x212636, 0.015);
 
   const camera = new THREE.PerspectiveCamera(40, 9 / 16, 0.1, 80);
   camera.position.set(5.2, 4.8, 5.4);
 
-  const hemi = new THREE.HemisphereLight(0xffe9c8, 0x2d3246, 0.65);
+  const hemi = new THREE.HemisphereLight(0xffe6bd, 0x262b3d, 0.58);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xffd699, 0.95);
+  const sun = new THREE.DirectionalLight(0xffd28a, 0.98);
   sun.position.set(-4.5, 7.5, 3.5);
   sun.castShadow = true;
   sun.shadow.mapSize.width = 1024;
@@ -313,26 +313,25 @@
   detective.mesh.position.set(0.35, 0.03, 0.25);
   detective.mesh.rotation.y = Math.PI / 4;
 
-  // คู่เดตนั่งเก้าอี้ซ้าย (-0.62) และขวา (0.62) หันคุยกัน เห็นครบทั้ง 3 คนกลางเฟรม!
   dateMan.mesh.position.set(CAFE_X - 0.62, 0.03, 0.15);
   dateMan.mesh.rotation.y = Math.PI * 0.38;
 
   dateWoman.mesh.position.set(CAFE_X + 0.62, 0.03, 0.15);
   dateWoman.mesh.rotation.y = -Math.PI * 0.38;
 
-  // เงาปีศาจยืนซ้อนด้านหลังผู้ชายฝั่งซ้าย (-0.95) อยู่ในเฟรมพอดีไม่ตกขอบ!
   demon.mesh.position.set(CAFE_X - 0.95, 0.03, -0.15);
   demon.mesh.rotation.y = Math.PI * 0.32;
 
   scene.add(detective.mesh, dateMan.mesh, dateWoman.mesh, demon.mesh);
 
+  // สติกเกอร์อารมณ์ลอยสูงเหนือศีรษะและเยื้องข้าง (ไม่ทับหัวตัวละคร!)
   function createEmoteSprite() {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
     const ctx = c.getContext('2d');
     const tex = new THREE.CanvasTexture(c);
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.45), mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), mat);
     mesh.visible = false;
     scene.add(mesh);
 
@@ -347,7 +346,7 @@
       ctx.fill();
       ctx.stroke();
 
-      ctx.font = 'bold 110px sans-serif';
+      ctx.font = 'bold 108px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       if (type === 'shock') { ctx.fillStyle = '#dc2626'; ctx.fillText('!', 128, 134); }
@@ -422,7 +421,6 @@
     { t: 54.0, scene: 8, set: 'hq',    mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'FOLLOW CLUE', tag: "โต๊ะสืบเบาะแส • @tohsueb.clue", title: "กดติดตามไว้แกะรอยต่อ!", sub: "อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก<br>กดติดตาม <span class='hl'>โต๊ะสืบเบาะแส</span> ไว้เลยครับ!" }
   ];
 
-  // ระบบอัดและดาวน์โหลดวิดีโออัตโนมัติ (รองรับ iPad Safari)
   let audioEl = null, audioCtx = null, analyser = null, dataArray = null;
   let isPlaying = false, demoMode = false, startTime = 0, stepStartTime = 0;
   let shouldAutoRecord = false, mediaRecorder = null, recordedChunks = [];
@@ -463,7 +461,7 @@
       mediaRecorder.start(500);
       document.getElementById('rec-pill').style.display = 'block';
     } catch (err) {
-      alert('เบราว์เซอร์ไม่รองรับการอัดอัตโนมัติ: ' + err.message + ' (แนะนำใช้ Screen Recording ของ iPad ได้เลยครับ)');
+      alert('เบราว์เซอร์ไม่รองรับการอัดอัตโนมัติ: ' + err.message + ' (ใช้ Screen Recording ของ iPad ได้เลยครับ)');
     }
   }
 
@@ -592,6 +590,8 @@
     const isDark = (sc === 7);
 
     env.setDarkMode(isDark);
+    env.updateEnvironment(t);
+
     dateClock.style.display = (currentStep.set === 'cafe') ? 'block' : 'none';
     if (currentStep.set === 'cafe') {
       const rem = Math.max(0, 180 - Math.floor((t % 10) * 18));
@@ -621,10 +621,10 @@
       sun.intensity = 1.05;
       redSpot.intensity = 0;
     } else {
-      scene.background.setHex(0x282e42);
-      scene.fog.color.setHex(0x282e42);
-      hemi.intensity = 0.62;
-      sun.intensity = 0.95;
+      scene.background.setHex(0x212636);
+      scene.fog.color.setHex(0x212636);
+      hemi.intensity = 0.58;
+      sun.intensity = 0.98;
       redSpot.intensity = 0;
     }
 
@@ -636,7 +636,6 @@
       detective.mesh.rotation.y += (Math.PI / 4 - detective.mesh.rotation.y) * 0.08;
     }
 
-    // ผู้หญิงผงะถอยใน Scene 7 แต่ยังอยู่ในระยะที่เห็นเต็มตัวกลางเฟรม (ไม่ตกขอบ!)
     if (sc === 7) {
       dateWoman.mesh.position.lerp(new THREE.Vector3(CAFE_X + 0.82, 0.03, 0.15), 0.08);
     } else {
@@ -671,17 +670,18 @@
       sit: false
     });
 
+    // อีโมจิลอยสูงเหนือศีรษะและเยื้องไปทางขวา ไม่ซ้อนทับหัวตัวละคร 100%!
     if (emoteBadge.mesh.visible) {
-      const targetChar = (currentStep.set === 'hq') ? detective.mesh : dateWoman.mesh;
+      const isHQ = (currentStep.set === 'hq');
+      const targetChar = isHQ ? detective.mesh : dateWoman.mesh;
       emoteBadge.mesh.position.set(
-        targetChar.position.x,
-        (targetChar === dateWoman.mesh ? 1.38 : 1.48) + Math.sin(t * 6) * 0.035,
-        targetChar.position.z
+        targetChar.position.x + 0.28,
+        (isHQ ? 1.76 : 1.66) + Math.sin(t * 6) * 0.035,
+        targetChar.position.z - 0.12
       );
       emoteBadge.mesh.lookAt(camera.position);
     }
 
-    // มุมกล้องจัดเฟรมสมบูรณ์: เปิดคลิปโล่งไม่ติดขอบผนัง + ฉาก Red Light เห็นครบทั้ง 3 คนกลางเฟรม!
     if (sc === 1) {
       const zoom = Math.min(1.1, t * 0.22);
       camPos.set(4.8 - zoom, 4.4 - zoom * 0.75, 5.0 - zoom);
@@ -707,11 +707,9 @@
       camPos.set(2.3, 1.95, 2.5);
       camLook.set(0.35, 0.95, 0.25);
     } else if (sc === 6) {
-      // ถอยระยะกล้องพอดี เห็นทั้งผู้ชายออกท่าทางและผู้หญิงหัวเราะเต็มตัว ไม่ตกขอบ!
       camPos.set(CAFE_X + 0.2, 2.1, 4.25);
       camLook.set(CAFE_X, 0.88, 0.05);
     } else if (sc === 7) {
-      // ฉาก Red Light เห็นครบทั้ง 3 คน (ผู้ชาย + ปีศาจด้านหลัง + ผู้หญิงผงะถอย) อยู่กลางเฟรม!
       camPos.set(CAFE_X + 0.25, 2.25, 4.65);
       camLook.set(CAFE_X - 0.05, 0.9, 0.05);
     } else if (sc === 8) {
