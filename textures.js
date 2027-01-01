@@ -1,6 +1,6 @@
-// textures.js - Realistic Procedural Textures & Noise Bump Maps (v22)
+// textures.js - Realistic Procedural Textures & Noise Bump Maps (v30 Final)
 const StudioTextures = (() => {
-  function createNoiseBumpTexture(strength = 40) {
+  function createNoiseBumpTexture(strength = 45) {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
     const ctx = c.getContext('2d');
@@ -23,19 +23,18 @@ const StudioTextures = (() => {
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#c5925e';
+    ctx.fillStyle = '#b98350';
     ctx.fillRect(0, 0, 512, 512);
 
     const plankH = 64;
     for (let y = 0; y < 512; y += plankH) {
-      const shade = ((y / plankH) % 2 === 0) ? 8 : -8;
-      ctx.fillStyle = `rgb(${197 + shade}, ${146 + shade}, ${94 + shade})`;
+      const shade = ((y / plankH) % 2 === 0) ? 7 : -7;
+      ctx.fillStyle = `rgb(${185 + shade}, ${131 + shade}, ${80 + shade})`;
       ctx.fillRect(0, y, 512, plankH);
 
-      // เสี้ยนไม้ละเอียด
-      ctx.strokeStyle = 'rgba(70, 40, 15, 0.14)';
+      ctx.strokeStyle = 'rgba(55, 30, 10, 0.16)';
       ctx.lineWidth = 1.5;
-      for (let g = 0; g < 18; g++) {
+      for (let g = 0; g < 20; g++) {
         ctx.beginPath();
         const gy = y + Math.random() * plankH;
         ctx.moveTo(0, gy);
@@ -43,7 +42,7 @@ const StudioTextures = (() => {
         ctx.stroke();
       }
 
-      ctx.strokeStyle = '#3b2410';
+      ctx.strokeStyle = '#331e0d';
       ctx.lineWidth = 2.5;
       ctx.strokeRect(0, y, 512, plankH);
     }
@@ -54,10 +53,10 @@ const StudioTextures = (() => {
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#e7dcc8';
+    ctx.fillStyle = '#dfd2bc';
     ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 6000; i++) {
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(90,70,50,0.06)';
+    for (let i = 0; i < 6500; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(80,60,40,0.07)';
       ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
     }
     return new THREE.CanvasTexture(c);
@@ -67,13 +66,12 @@ const StudioTextures = (() => {
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#b47b44';
+    ctx.fillStyle = '#a86f3a';
     ctx.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 8000; i++) {
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(60,30,10,0.12)' : 'rgba(255,220,180,0.1)';
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(50,25,8,0.14)' : 'rgba(255,220,180,0.1)';
       ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
     }
-    // โพสต์อิทและด้ายแดง
     const notes = [
       { x: 60, y: 60, w: 95, h: 85, col: '#fef08a' },
       { x: 220, y: 50, w: 105, h: 90, col: '#ffffff' },
@@ -82,7 +80,7 @@ const StudioTextures = (() => {
       { x: 300, y: 260, w: 105, h: 90, col: '#fef08a' }
     ];
     notes.forEach(n => {
-      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.fillRect(n.x + 5, n.y + 6, n.w, n.h);
       ctx.fillStyle = n.col;
       ctx.fillRect(n.x, n.y, n.w, n.h);
