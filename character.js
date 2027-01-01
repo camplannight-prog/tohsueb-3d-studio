@@ -1,4 +1,4 @@
-// character.js - Bright Crisp 2.5D Sticker Character Loader & Voice-Reactive Rigging
+// character.js - True-Color Crisp 2.5D Sticker Character (Unlit Bright Sticker + Real Shadow)
 const StudioCharacter = (() => {
   const loader = new THREE.TextureLoader();
 
@@ -10,21 +10,16 @@ const StudioCharacter = (() => {
 
     const tex = loader.load(imgFile + '?v=' + Date.now());
     tex.anisotropy = 8;
-    tex.encoding = THREE.sRGBEncoding;
 
     const geo = new THREE.PlaneGeometry(heightScale, heightScale);
     geo.translate(0, heightScale * 0.5, 0);
 
-    // ใช้ emissiveMap ช่วยดันความสว่างให้ขอบสติกเกอร์ขาวใสและสีสันคมชัด ไม่โดนแสงในห้องกดจนมืด
-    const mat = new THREE.MeshStandardMaterial({
+    // ใช้ MeshBasicMaterial + toneMapped: false เพื่อแสดงสีจริงของสติกเกอร์ 100% (ขอบขาวจั๊วะ ไม่โดนเงากดมืด)
+    const mat = new THREE.MeshBasicMaterial({
       map: tex,
-      emissiveMap: tex,
-      emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.72,
       transparent: true,
       alphaTest: 0.2,
-      roughness: 0.85,
-      metalness: 0.0,
+      toneMapped: false,
       side: THREE.DoubleSide
     });
 
@@ -32,7 +27,7 @@ const StudioCharacter = (() => {
     mesh.position.set(baseX, 0, baseZ);
     mesh.castShadow = true;
 
-    // เงาตกกระทบตามรูปทรงตัวละครจริง
+    // เงาตกกระทบตามรูปทรงตัวละครจริงบนพื้นไม้
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking,
       map: tex,
@@ -68,8 +63,9 @@ const StudioCharacter = (() => {
       mesh.position.set(x, y, z);
     }
 
+    // ปรับความมืด-สว่างเฉพาะตอนเข้าฉากมืดหักมุม (0.0 - 1.0)
     function setBrightness(val) {
-      mat.emissiveIntensity = val;
+      mat.color.setScalar(val);
     }
 
     return { mesh, update, setPos, setBrightness };
