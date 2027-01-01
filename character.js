@@ -1,4 +1,4 @@
-// character.js - Fixed Front-Facing Curved Face + Clean Sculpted Hair (v9)
+// character.js - Full Acting 3D Cel-Shaded Character (Sit, Laugh, Gesture, Recoil, Walk, Analyze)
 const StudioCharacter = (() => {
   function createToonGradient() {
     const colors = new Uint8Array([
@@ -70,11 +70,12 @@ const StudioCharacter = (() => {
         return;
       }
 
-      // บลัชแก้มนุ่มๆ
-      ctx.fillStyle = 'rgba(235, 110, 105, 0.28)';
+      // บลัชแก้ม (เข้มขึ้นตอนเขิน/หัวเราะ)
+      const blushAlpha = (state.mood === 'blush' || state.mood === 'happy') ? 0.45 : 0.25;
+      ctx.fillStyle = `rgba(244, 90, 95, ${blushAlpha})`;
       ctx.beginPath();
-      ctx.ellipse(315, 595, 44, 22, 0, 0, Math.PI * 2);
-      ctx.ellipse(709, 595, 44, 22, 0, 0, Math.PI * 2);
+      ctx.ellipse(315, 595, 48, 24, 0, 0, Math.PI * 2);
+      ctx.ellipse(709, 595, 48, 24, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // 1. คิ้วแสดงอารมณ์
@@ -87,7 +88,7 @@ const StudioCharacter = (() => {
       } else if (state.mood === 'shock') {
         ctx.moveTo(320, 438); ctx.quadraticCurveTo(375, 405, 428, 438);
         ctx.moveTo(596, 438); ctx.quadraticCurveTo(649, 405, 704, 438);
-      } else if (state.mood === 'happy') {
+      } else if (state.mood === 'happy' || state.mood === 'blush') {
         ctx.moveTo(325, 455); ctx.quadraticCurveTo(375, 430, 425, 455);
         ctx.moveTo(599, 455); ctx.quadraticCurveTo(649, 430, 699, 455);
       } else {
@@ -105,7 +106,7 @@ const StudioCharacter = (() => {
         ctx.moveTo(332, 535); ctx.lineTo(418, 535);
         ctx.moveTo(606, 535); ctx.lineTo(692, 535);
         ctx.stroke();
-      } else if (state.mood === 'happy') {
+      } else if (state.mood === 'happy' || state.mood === 'blush') {
         ctx.lineWidth = 18;
         ctx.beginPath();
         ctx.arc(375, 545, 36, Math.PI * 1.12, Math.PI * 1.88);
@@ -121,7 +122,6 @@ const StudioCharacter = (() => {
         ctx.ellipse(649, 535, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // แววตาสีขาว 2 จุด
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.arc(365, 522, 10, 0, Math.PI * 2);
@@ -132,17 +132,9 @@ const StudioCharacter = (() => {
         ctx.arc(386, 544, 5, 0, Math.PI * 2);
         ctx.arc(660, 544, 5, 0, Math.PI * 2);
         ctx.fill();
-
-        if (state.mood === 'analyze') {
-          ctx.strokeStyle = '#181512';
-          ctx.lineWidth = 11;
-          ctx.beginPath();
-          ctx.moveTo(605, 566); ctx.lineTo(688, 560);
-          ctx.stroke();
-        }
       }
 
-      // 3. สันจมูกการ์ตูนเล็กๆ
+      // 3. สันจมูกการ์ตูน
       ctx.strokeStyle = '#a87554';
       ctx.lineWidth = 11;
       ctx.beginPath();
@@ -157,10 +149,10 @@ const StudioCharacter = (() => {
       ctx.lineWidth = 16;
       if (state.mouth === 0) {
         ctx.beginPath();
-        if (state.mood === 'happy' || state.mood === 'analyze') {
-          ctx.arc(512, 642, 40, 0.12 * Math.PI, 0.85 * Math.PI);
+        if (state.mood === 'happy' || state.mood === 'analyze' || state.mood === 'blush') {
+          ctx.arc(512, 642, 42, 0.1 * Math.PI, 0.9 * Math.PI);
         } else if (state.mood === 'shock') {
-          ctx.ellipse(512, 660, 24, 28, 0, 0, Math.PI * 2);
+          ctx.ellipse(512, 662, 26, 32, 0, 0, Math.PI * 2);
           ctx.fill();
         } else {
           ctx.moveTo(474, 658);
@@ -173,7 +165,7 @@ const StudioCharacter = (() => {
         ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.ellipse(512, 664, 40, 36, 0, 0, Math.PI * 2);
+        ctx.ellipse(512, 664, 42, 38, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();
@@ -204,7 +196,7 @@ const StudioCharacter = (() => {
     const isDemon = role === 'demon';
 
     const skinColor = isDemon ? 0x26090e : 0xfce0c8;
-    const shirtColor = isDemon ? 0x1a0509 : (isDetective ? 0xf8fafc : (isWoman ? 0xf48fb1 : 0x6495ed));
+    const shirtColor = isDemon ? 0x1a0509 : (isDetective ? 0xf8fafc : (isWoman ? 0xf48fb1 : 0x5c8df6));
     const pantsColor = isDemon ? 0x120306 : 0x272b36;
     const hairColor  = isDemon ? 0x3b0710 : 0x23201e;
 
@@ -304,7 +296,7 @@ const StudioCharacter = (() => {
       torsoGroup.add(collarL, collarR, tieKnot, tieBody);
     }
 
-    // 3. ศีรษะ ทรงผมแสกกลางเรียบเนียน และแผ่นใบหน้าหันมาทาง +Z เป๊ะ!
+    // 3. ศีรษะ ทรงผม และใบหน้าลายเส้น
     const neckPivot = new THREE.Group();
     neckPivot.position.y = 0.37;
     torsoGroup.add(neckPivot);
@@ -324,7 +316,6 @@ const StudioCharacter = (() => {
       neckPivot.add(ear);
     });
 
-    // แก้จุดหันหน้า (+Math.PI / 2 เพื่อให้กึ่งกลาง UV มาอยู่ที่แกน +Z ด้านหน้า!)
     const faceSys = createFaceSystem(isDemon);
     const faceGeo = new THREE.SphereGeometry(0.264, 24, 20, -Math.PI * 0.38, Math.PI * 0.76, Math.PI * 0.22, Math.PI * 0.58);
     faceGeo.scale(1.06, 0.96, 0.98);
@@ -336,7 +327,6 @@ const StudioCharacter = (() => {
     faceMesh.position.y = 0.23;
     neckPivot.add(faceMesh);
 
-    // ทรงผม 3D สไตล์การ์ตูนเรียบเนียน + ปอยแสกกลางโค้งมน (ไม่เป็นหนามซ้อนทับ)
     const hairGroup = new THREE.Group();
     hairGroup.position.y = 0.23;
     neckPivot.add(hairGroup);
@@ -356,7 +346,6 @@ const StudioCharacter = (() => {
       hairCap.castShadow = true;
       hairGroup.add(hairCap);
 
-      // ปอยผมหน้าม้าแสกกลางโค้งมน 2 ช่อใหญ่ (ซ้าย-ขวา) ดูสะอาดมีมิติ
       const fringeL = addInkOutline(new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), toonMat(hairColor)), 1.05);
       fringeL.scale.set(1.25, 0.55, 0.65);
       fringeL.position.set(-0.095, 0.135, 0.225);
@@ -427,12 +416,10 @@ const StudioCharacter = (() => {
       const nbGroup = new THREE.Group();
       nbGroup.position.set(0.02, -0.02, 0.07);
       nbGroup.rotation.set(-0.4, 0.25, 0.1);
-
       const nbCover = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.20, 0.024), toonMat(0xe5a93c)), 1.06);
       const nbPages = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.19, 0.018), toonMat(0xfffdf7));
       nbPages.position.x = 0.006;
       nbGroup.add(nbCover, nbPages);
-
       for (let r = -0.07; r <= 0.07; r += 0.035) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 6, 12), toonMat(0x181512));
         ring.position.set(-0.078, r, 0);
@@ -444,48 +431,41 @@ const StudioCharacter = (() => {
       const magGroup = new THREE.Group();
       magGroup.position.set(0, 0.02, 0.06);
       magGroup.rotation.set(0.35, 0, -0.15);
-
       const magHandle = addInkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.13, 10), toonMat(0x4a2e1b)), 1.12);
       magHandle.position.y = 0.04;
-
       const magRim = addInkOutline(new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.015, 10, 24), toonMat(0xe5a93c)), 1.08);
       magRim.position.y = 0.175;
-
       const magGlass = new THREE.Mesh(
         new THREE.CircleGeometry(0.074, 24),
         new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
       );
       magGlass.position.y = 0.175;
-
       magGroup.add(magHandle, magRim, magGlass);
       rightArm.hand.add(magGroup);
-
-      leftArm.shoulderPivot.rotation.set(-0.45, 0, 0.22);
-      leftArm.elbowPivot.rotation.set(-0.75, 0.2, 0);
-      rightArm.shoulderPivot.rotation.set(-0.4, 0, -0.22);
-      rightArm.elbowPivot.rotation.set(-0.65, -0.2, 0);
-    } else {
-      leftArm.shoulderPivot.rotation.z = 0.14;
-      rightArm.shoulderPivot.rotation.z = -0.14;
     }
 
-    // 5. ระบบแอนิเมชัน 3D
+    // 5. ระบบแอคติ้ง 3D เต็มรูปแบบ (Sit, Laugh, Gesture, Recoil, Walk, Analyze, Shock)
     function update(t, optionsAnim = {}) {
       const voice = optionsAnim.voice || 0;
       const mood = optionsAnim.mood || 'neutral';
       const action = optionsAnim.action || 'idle';
+      const isSitting = !!optionsAnim.sit;
 
       const mouthState = voice > 0.45 ? 2 : (voice > 0.14 ? 1 : 0);
       const blinkState = (t % 3.6) > 3.46;
       faceSys.updateFace(mood, mouthState, blinkState);
 
       const breath = Math.sin(t * 3.2) * 0.012;
-      pelvisGroup.position.y = 0.56 + breath;
-      torsoGroup.rotation.x = Math.sin(t * 2.4) * 0.025 + (voice * 0.06);
-      neckPivot.rotation.x = -torsoGroup.rotation.x * 0.6 + Math.sin(t * 5.5) * (voice * 0.08);
-      neckPivot.rotation.y = Math.sin(t * 1.4) * 0.06;
+      const baseHipY = isSitting ? 0.46 : 0.56;
+      pelvisGroup.position.y = baseHipY + breath;
 
-      if (action === 'walk') {
+      // ท่านั่งเก้าอี้คาเฟ่ vs ท่ายืน/เดิน
+      if (isSitting) {
+        leftLeg.hipPivot.rotation.x = -Math.PI * 0.48;
+        rightLeg.hipPivot.rotation.x = -Math.PI * 0.48;
+        leftLeg.kneePivot.rotation.x = Math.PI * 0.48;
+        rightLeg.kneePivot.rotation.x = Math.PI * 0.48;
+      } else if (action === 'walk') {
         const stride = Math.sin(t * 8.5) * 0.48;
         leftLeg.hipPivot.rotation.x = stride;
         rightLeg.hipPivot.rotation.x = -stride;
@@ -499,6 +479,30 @@ const StudioCharacter = (() => {
         rightLeg.kneePivot.rotation.x *= 0.85;
       }
 
+      // การขยับลำตัวและศีรษะตามแอคติ้ง
+      if (action === 'laugh') {
+        // หัวเราะตัวโยกไปมาอย่างสนุกสนาน
+        const laughBob = Math.abs(Math.sin(t * 14)) * 0.08;
+        torsoGroup.rotation.x = -0.12 - laughBob;
+        neckPivot.rotation.x = -0.15 - laughBob;
+        neckPivot.rotation.z = Math.sin(t * 7) * 0.08;
+      } else if (action === 'recoil') {
+        // ผงะถอยหลังตัวสั่นกลัว!
+        torsoGroup.rotation.x = -0.22;
+        neckPivot.rotation.x = -0.12;
+        neckPivot.rotation.z = Math.sin(t * 32) * 0.06;
+      } else if (action === 'gesture') {
+        // เอนตัวไปข้างหน้าคุยออกรสออกชาติ
+        torsoGroup.rotation.x = 0.14 + Math.sin(t * 5) * 0.04;
+        neckPivot.rotation.x = -0.1 + Math.sin(t * 6) * 0.06;
+        neckPivot.rotation.y = Math.sin(t * 3) * 0.12;
+      } else {
+        torsoGroup.rotation.x = Math.sin(t * 2.4) * 0.025 + (voice * 0.06);
+        neckPivot.rotation.x = -torsoGroup.rotation.x * 0.6 + Math.sin(t * 5.5) * (voice * 0.08);
+        neckPivot.rotation.y = Math.sin(t * 1.4) * 0.06;
+      }
+
+      // การขยับแขนตามบทบาทและ Action
       if (isDetective) {
         if (action === 'analyze') {
           rightArm.shoulderPivot.rotation.x += (-1.15 - rightArm.shoulderPivot.rotation.x) * 0.12;
@@ -508,7 +512,6 @@ const StudioCharacter = (() => {
           rightArm.shoulderPivot.rotation.x += (-0.2 - rightArm.shoulderPivot.rotation.x) * 0.15;
           rightArm.shoulderPivot.rotation.z += (-0.55 - rightArm.shoulderPivot.rotation.z) * 0.15;
           leftArm.shoulderPivot.rotation.z += (0.45 - leftArm.shoulderPivot.rotation.z) * 0.15;
-          neckPivot.rotation.x = -0.15;
         } else {
           const talkWave = Math.sin(t * 6.5) * (voice * 0.18);
           rightArm.shoulderPivot.rotation.x += (-0.42 - talkWave - rightArm.shoulderPivot.rotation.x) * 0.12;
@@ -516,6 +519,41 @@ const StudioCharacter = (() => {
           rightArm.elbowPivot.rotation.x += (-0.65 - rightArm.elbowPivot.rotation.x) * 0.12;
           leftArm.shoulderPivot.rotation.z += (0.22 + talkWave * 0.5 - leftArm.shoulderPivot.rotation.z) * 0.12;
           neckPivot.rotation.z += (0 - neckPivot.rotation.z) * 0.1;
+        }
+      } else {
+        // แอคติ้งแขนสำหรับคู่เดตชาย-หญิง และปีศาจ
+        if (action === 'gesture') {
+          // ยกมือประกอบการเล่าเรื่องตลกบนโต๊ะคาเฟ่
+          rightArm.shoulderPivot.rotation.x = -0.85 + Math.sin(t * 9) * 0.28;
+          rightArm.elbowPivot.rotation.x = -0.75;
+          leftArm.shoulderPivot.rotation.x = -0.65 + Math.cos(t * 8) * 0.25;
+          leftArm.elbowPivot.rotation.x = -0.75;
+        } else if (action === 'laugh') {
+          // ยกมือป้องปากหัวเราะ
+          rightArm.shoulderPivot.rotation.x = -1.1;
+          rightArm.elbowPivot.rotation.x = -1.2;
+          leftArm.shoulderPivot.rotation.x = -0.35;
+        } else if (action === 'recoil' || action === 'shock') {
+          // ยกมือตกใจ
+          rightArm.shoulderPivot.rotation.x = -0.7;
+          rightArm.shoulderPivot.rotation.z = -0.45;
+          leftArm.shoulderPivot.rotation.x = -0.7;
+          leftArm.shoulderPivot.rotation.z = 0.45;
+        } else if (isDemon) {
+          // ปีศาจกางกรงเล็บโอบเหยื่อ
+          rightArm.shoulderPivot.rotation.x = -0.95 + Math.sin(t * 3) * 0.08;
+          rightArm.shoulderPivot.rotation.z = -0.35;
+          leftArm.shoulderPivot.rotation.x = -0.95 + Math.cos(t * 3) * 0.08;
+          leftArm.shoulderPivot.rotation.z = 0.35;
+        } else if (isSitting) {
+          // วางมือบนโต๊ะคาเฟ่
+          rightArm.shoulderPivot.rotation.x = -0.55;
+          rightArm.elbowPivot.rotation.x = -0.6;
+          leftArm.shoulderPivot.rotation.x = -0.55;
+          leftArm.elbowPivot.rotation.x = -0.6;
+        } else {
+          leftArm.shoulderPivot.rotation.z = 0.14;
+          rightArm.shoulderPivot.rotation.z = -0.14;
         }
       }
     }
