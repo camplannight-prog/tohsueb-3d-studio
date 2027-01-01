@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v33)</title>
+  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v34)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -282,9 +282,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=33"></script>
-<script src="character.js?v=33"></script>
-<script src="environment.js?v=33"></script>
+<script src="textures.js?v=34"></script>
+<script src="character.js?v=34"></script>
+<script src="environment.js?v=34"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -524,14 +524,11 @@
 
   function startRecording() {
     try {
-      // วาดเฟรมเริ่มต้นลง exportCanvas ทันทีก่อนเริ่ม captureStream (จำเป็นสำหรับ iPad Safari!)
       renderer.render(scene, camera);
       renderHUDToExportCanvas(timeline[0], 0, true);
 
       const videoStream = exportCanvas.captureStream(30);
       const tracks = [...videoStream.getVideoTracks()];
-
-      // แก้จุดผิดพลาดเดิม: masterDest.stream.getAudioTracks()
       if (masterDest && masterDest.stream) {
         tracks.push(...masterDest.stream.getAudioTracks());
       }
@@ -631,46 +628,55 @@
     document.getElementById('controls').classList.remove('hidden');
   }
 
+  // วาด HUD ลง exportCanvas (บังคับกึ่งกลางเป๊ะและใส่ maxWidth กันล้นขอบ 100%)
   function renderHUDToExportCanvas(currentStep, t, showKin) {
+    exCtx.setTransform(1, 0, 0, 1, 0, 0);
     exCtx.clearRect(0, 0, 720, 1280);
     exCtx.drawImage(canvas, 0, 0, 720, 1280);
 
+    // 1. การ์ดหัวข้อด้านบน
     exCtx.save();
+    exCtx.textAlign = 'center';
+    exCtx.textBaseline = 'alphabetic';
     exCtx.fillStyle = 'rgba(255, 252, 245, 0.96)';
     exCtx.beginPath();
-    if (exCtx.roundRect) exCtx.roundRect(44, 72, 632, 102, 20);
-    else exCtx.rect(44, 72, 632, 102);
+    if (exCtx.roundRect) exCtx.roundRect(44, 74, 632, 98, 20);
+    else exCtx.rect(44, 74, 632, 98);
     exCtx.fill();
     exCtx.fillStyle = '#E5A93C';
-    exCtx.fillRect(44, 72, 12, 102);
+    exCtx.fillRect(44, 74, 12, 98);
 
     exCtx.fillStyle = '#b87b14';
-    exCtx.font = '800 18px Prompt, sans-serif';
-    exCtx.textAlign = 'center';
-    exCtx.fillText(currentStep.tag, 365, 110);
+    exCtx.font = '800 17px Prompt, sans-serif';
+    exCtx.fillText(currentStep.tag, 366, 110, 590);
 
     exCtx.fillStyle = '#1b222c';
-    exCtx.font = '900 28px Prompt, sans-serif';
-    exCtx.fillText(currentStep.title, 365, 148);
+    exCtx.font = '900 26px Prompt, sans-serif';
+    exCtx.fillText(currentStep.title, 366, 148, 590);
     exCtx.restore();
 
+    // 2. แบนเนอร์เหนือหัว
     if (showKin && currentStep.kin) {
       exCtx.save();
-      exCtx.font = '900 48px Prompt, sans-serif';
       exCtx.textAlign = 'center';
+      exCtx.textBaseline = 'middle';
+      exCtx.font = '900 46px Prompt, sans-serif';
       exCtx.lineWidth = 8;
       exCtx.strokeStyle = '#14171d';
-      exCtx.strokeText(currentStep.kin, 360, 265);
+      exCtx.strokeText(currentStep.kin, 360, 260, 640);
       exCtx.fillStyle = '#FFD24C';
-      exCtx.fillText(currentStep.kin, 360, 265);
+      exCtx.fillText(currentStep.kin, 360, 260, 640);
       exCtx.restore();
     }
 
+    // 3. นาฬิกาเดตในฉากคาเฟ่
     if (currentStep.set === 'cafe') {
       const rem = Math.max(0, 180 - Math.floor((t % 10) * 18));
       const mm = String(Math.floor(rem / 60)).padStart(2, '0');
       const ss = String(rem % 60).padStart(2, '0');
       exCtx.save();
+      exCtx.textAlign = 'center';
+      exCtx.textBaseline = 'middle';
       exCtx.fillStyle = 'rgba(220, 38, 38, 0.94)';
       exCtx.beginPath();
       if (exCtx.roundRect) exCtx.roundRect(24, 20, 185, 42, 21);
@@ -681,23 +687,50 @@
       exCtx.stroke();
       exCtx.fillStyle = '#ffffff';
       exCtx.font = '800 19px Prompt, sans-serif';
-      exCtx.textAlign = 'center';
-      exCtx.fillText(`⏱️ DATE ${mm}:${ss}`, 116, 48);
+      exCtx.fillText(`⏱️ DATE ${mm}:${ss}`, 116, 42);
       exCtx.restore();
     }
 
+    // 4. ป้ายสถิติ 3 แถว (ฉากที่ 3 ช่วง 10.2s - 17.2s)
+    const badges = [
+      { show: t >= 10.2 && t < 17.2, text: '⏱️ Speed Dating รอบละ 3 นาที', y: 205 },
+      { show: t >= 13.5 && t < 17.2, text: '🎓 นักศึกษา 129 คน', y: 262 },
+      { show: t >= 15.2 && t < 17.2, text: '💌 รวมทั้งหมด 561 เดต', y: 319 }
+    ];
+    badges.forEach(b => {
+      if (!b.show) return;
+      exCtx.save();
+      exCtx.textAlign = 'left';
+      exCtx.textBaseline = 'middle';
+      exCtx.font = '800 22px Prompt, sans-serif';
+      const w = exCtx.measureText(b.text).width + 44;
+      exCtx.fillStyle = 'rgba(26, 32, 44, 0.94)';
+      exCtx.beginPath();
+      if (exCtx.roundRect) exCtx.roundRect(36, b.y, w, 46, 14);
+      else exCtx.rect(36, b.y, w, 46);
+      exCtx.fill();
+      exCtx.strokeStyle = '#E5A93C';
+      exCtx.lineWidth = 3;
+      exCtx.stroke();
+      exCtx.fillStyle = '#FFD24C';
+      exCtx.fillText(b.text, 58, b.y + 24);
+      exCtx.restore();
+    });
+
+    // 5. ซับไตเติลด้านล่าง (กึ่งกลางจอ 360px เป๊ะ + บีบอัตโนมัติถ้ายาวเกิน 650px)
     if (document.getElementById('chk-sub').checked && currentStep.plainSub) {
       exCtx.save();
-      exCtx.font = '900 32px Prompt, sans-serif';
       exCtx.textAlign = 'center';
+      exCtx.textBaseline = 'alphabetic';
+      exCtx.font = '900 28px Prompt, sans-serif';
       exCtx.lineJoin = 'round';
-      exCtx.lineWidth = 8;
+      exCtx.lineWidth = 7;
       exCtx.strokeStyle = '#000000';
       currentStep.plainSub.forEach((line, idx) => {
-        const yPos = 1115 + idx * 44;
-        exCtx.strokeText(line, 360, yPos);
+        const yPos = 1125 + idx * 42;
+        exCtx.strokeText(line, 360, yPos, 650);
         exCtx.fillStyle = idx === 1 ? '#FFD24C' : '#ffffff';
-        exCtx.fillText(line, 360, yPos);
+        exCtx.fillText(line, 360, yPos, 650);
       });
       exCtx.restore();
     }
