@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ด่านที่ 1: ทดสอบตัวละคร 2.5D Ink Character</title>
+  <title>ด่านที่ 2: ทดสอบสติกเกอร์ตัวละครจริง 4 ตัว</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800&display=swap" rel="stylesheet">
   <style>
     body {
@@ -12,7 +12,7 @@
     }
     #frame {
       width: min(94vw, 400px); aspect-ratio: 9/16; border-radius: 16px; overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.7); position: relative; background: #d8cfc0;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7); position: relative; background: #262b36;
     }
     canvas { width: 100%; height: 100%; display: block; }
     .bar {
@@ -20,7 +20,7 @@
       display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; z-index: 10;
     }
     button {
-      background: #262e3d; color: #fff; border: 1.5px solid #E5A93C; border-radius: 8px;
+      background: #1e2430; color: #fff; border: 1.5px solid #E5A93C; border-radius: 8px;
       padding: 6px 10px; font-family: 'Prompt', sans-serif; font-size: 12px; cursor: pointer;
     }
     button.active { background: #E5A93C; color: #141820; }
@@ -35,10 +35,10 @@
     <div id="err-log"></div>
     <canvas id="c"></canvas>
     <div class="bar">
-      <button class="active" onclick="setTestMood('neutral', this)">ปกติ</button>
-      <button onclick="setTestMood('analyze', this)">วิเคราะห์/ส่องแว่น</button>
-      <button onclick="setTestMood('shock', this)">ตกใจ</button>
-      <button onclick="setTestMood('happy', this)">ยิ้ม</button>
+      <button class="active" onclick="focusCam(0, 1.5, 4.4, this)">ดูครบ 4 ตัว</button>
+      <button onclick="focusCam(-1.1, 1.35, 2.7, this)">ซูมนักสืบ</button>
+      <button onclick="focusCam(0.35, 1.35, 2.9, this)">ซูมคู่เดต</button>
+      <button onclick="focusCam(1.2, 1.35, 2.7, this)">ซูมปีศาจ</button>
     </div>
   </div>
 
@@ -50,45 +50,54 @@
     };
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="character.js?v=3"></script>
+  <script src="character.js?v=4"></script>
   <script>
     const canvas = document.getElementById('c');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(400, 711);
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.9;
+    renderer.toneMappingExposure = 0.95;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xd8cfc0);
+    scene.background = new THREE.Color(0x282d3a);
 
     const camera = new THREE.PerspectiveCamera(38, 9/16, 0.1, 50);
-    camera.position.set(0, 1.55, 4.2);
-    camera.lookAt(0, 1.25, 0);
+    const camPos = new THREE.Vector3(0, 1.5, 4.4);
+    const camLook = new THREE.Vector3(0, 1.05, 0);
+    camera.position.copy(camPos);
 
-    const hemi = new THREE.HemisphereLight(0xfff3dc, 0x3b4d6b, 0.65);
+    const hemi = new THREE.HemisphereLight(0xfff4e0, 0x2b3445, 0.75);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xffdfad, 0.85);
-    sun.position.set(-2.5, 4.5, 3);
+    const sun = new THREE.DirectionalLight(0xffdfb0, 0.9);
+    sun.position.set(-2.5, 4.5, 3.5);
     sun.castShadow = true;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
     scene.add(sun);
 
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(12, 12),
-      new THREE.MeshStandardMaterial({ color: 0xc4b8a5, roughness: 0.9 })
+      new THREE.PlaneGeometry(14, 14),
+      new THREE.MeshStandardMaterial({ color: 0xb8a996, roughness: 0.85 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const detective = StudioCharacter.create({ isDetective: true });
-    scene.add(detective.mesh);
+    // โหลดสติกเกอร์จริงทั้ง 4 ตัวมาเรียงเช็กสัดส่วนและขอบตัด
+    const detective = StudioCharacter.create({ file: 'detective.png', height: 2.0, x: -1.1, z: 0.1 });
+    const man       = StudioCharacter.create({ file: 'actor_man.png', height: 2.0, x: -0.35, z: 0 });
+    const woman     = StudioCharacter.create({ file: 'actor_woman.png', height: 1.95, x: 0.4, z: 0 });
+    const demon     = StudioCharacter.create({ file: 'demon_shadow.png', height: 2.05, x: 1.15, z: -0.1 });
 
-    let mood = 'neutral';
-    function setTestMood(m, btn) {
-      mood = m;
+    scene.add(detective.mesh, man.mesh, woman.mesh, demon.mesh);
+
+    function focusCam(x, y, z, btn) {
+      camPos.set(x, y, z);
+      camLook.set(x, 1.05, 0);
       document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
     }
@@ -96,8 +105,15 @@
     function loop(now) {
       requestAnimationFrame(loop);
       const t = now / 1000;
-      const fakeVoice = Math.abs(Math.sin(t * 9)) * 0.7;
-      detective.update(t, fakeVoice, mood);
+      const fakeVoice = Math.abs(Math.sin(t * 8)) * 0.8;
+
+      detective.update(t, fakeVoice, true);
+      man.update(t + 0.5, 0, false);
+      woman.update(t + 1.2, 0, false);
+      demon.update(t + 2.0, 0.3, true);
+
+      camera.position.lerp(camPos, 0.08);
+      camera.lookAt(camLook);
       renderer.render(scene, camera);
     }
     requestAnimationFrame(loop);
