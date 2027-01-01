@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Smooth 30fps Export (v38)</title>
+  <title>โต๊ะสืบเบาะแส C01 - Crisp 720p 30fps Export (v39)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -27,7 +27,7 @@
       overflow: hidden;
       box-shadow: 0 24px 64px rgba(0,0,0,0.9);
     }
-    canvas#three-canvas { width: 100%; height: 100%; display: block; }
+    canvas#three-canvas { width: 100% !important; height: 100% !important; display: block; }
 
     #grain-overlay {
       position: absolute;
@@ -242,7 +242,7 @@
   <div id="kinetic-banner">CASE #C01</div>
   <div id="date-clock">⏱️ DATE 03:00</div>
   <div id="timer-pill" onclick="resetShow()">00.0s / 59.5s ↻</div>
-  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลัง Export 30fps ลื่นๆ... กดเพื่อหยุด</div>
+  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลัง Export 720p คมชัด... กดเพื่อหยุด</div>
 
   <div id="hud-overlay">
     <div>
@@ -261,14 +261,14 @@
 
   <div id="controls">
     <h2>🎬 โต๊ะสืบเบาะแส Export Studio</h2>
-    <p>Export วิดีโอ <b>30fps ลื่นๆ (59.5 วินาทีเต็ม)</b> แล้วนำไฟล์ไปวางทับเสียงพากย์ใน CapCut / VN ได้เลยครับ!</p>
+    <p>Export วิดีโอ <b>720p แท้ คมกริบ + ลื่น 30fps (59.5s)</b> พร้อมนำไปวางทับเสียงพากย์ใน CapCut ได้เลยครับ!</p>
     <div class="toggle-row">
       <label><input type="checkbox" id="chk-sub" checked> 💬 ติดซับในคลิป</label>
       <label><input type="checkbox" id="chk-bgm"> 🎵 ดนตรี BGM</label>
       <label><input type="checkbox" id="chk-sfx" checked> 🔔 เสียง SFX</label>
     </div>
     <input type="file" id="audio-input" accept="audio/*" style="display:none" />
-    <button class="btn export" onclick="exportVideoWithoutVoice()">🎬 Export วิดีโอ MP4 ลื่นๆ (59.5s)</button>
+    <button class="btn export" onclick="exportVideoWithoutVoice()">🎬 Export วิดีโอ MP4 คมชัด 720p (59.5s)</button>
     <button class="btn record" onclick="triggerAudioSelect(true)">🔴 เลือกไฟล์เสียง + Export MP4 พร้อมเสียง</button>
     <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ดูพรีวิวอย่างเดียว (ยังไม่ Export)</button>
   </div>
@@ -282,27 +282,28 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=38"></script>
-<script src="character.js?v=38"></script>
-<script src="environment.js?v=38"></script>
+<script src="textures.js?v=39"></script>
+<script src="character.js?v=39"></script>
+<script src="environment.js?v=39"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(414, 736);
+  renderer.setSize(414, 736, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
 
-  // ขนาด 540x960 (9:16 HD) ลดภาระ CPU เกือบ 2 เท่า ทำให้ iPad อัดได้ 30fps เต็มไม่กระตุก!
-  const EX_W = 540;
-  const EX_H = 960;
+  // 720x1280 ตรง 1:1 กับ 3D Canvas ตอน Export (คมกริบ ไม่ยืด ไม่เบลอ!)
+  const EX_W = 720;
+  const EX_H = 1280;
   const exportCanvas = document.createElement('canvas');
   exportCanvas.width = EX_W;
   exportCanvas.height = EX_H;
   const exCtx = exportCanvas.getContext('2d', { alpha: false });
+  exCtx.imageSmoothingEnabled = false;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x212636);
@@ -534,13 +535,15 @@
 
   function setExportQualityMode(isExporting) {
     if (isExporting) {
+      // เรนเดอร์ 720x1280 ตรงๆ 1:1 (คมกริบเท่าต้นฉบับ และประหยัด GPU กว่าพรีวิว pixelRatio 2!)
       renderer.setPixelRatio(1);
+      renderer.setSize(EX_W, EX_H, false);
       renderer.shadowMap.enabled = false;
     } else {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(414, 736, false);
       renderer.shadowMap.enabled = true;
     }
-    renderer.setSize(414, 736);
   }
 
   function startRecording() {
@@ -549,7 +552,6 @@
       renderer.render(scene, camera);
       renderHUDToExportCanvas(timeline[0], 0, true);
 
-      // 30fps ลงตัวกับจอ 60Hz/120Hz ทำให้ภาพสมูทไม่มีอาการเฟรมกระตุก
       const videoStream = exportCanvas.captureStream(30);
       const tracks = [...videoStream.getVideoTracks()];
       if (masterDest && masterDest.stream) {
@@ -562,7 +564,7 @@
         : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm');
 
       recordedChunks = [];
-      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 4500000 });
+      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 8000000 });
       mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = () => {
         setExportQualityMode(false);
@@ -571,7 +573,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'tohsueb_C01.' + ext;
+        a.download = 'tohsueb_C01_720p.' + ext;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -681,30 +683,30 @@
     ctx.restore();
   }
 
-  // วาด HUD บนแคนวาส 540x960 (สเกล 0.75 จาก 720x1280)
   function renderHUDToExportCanvas(currentStep, t, showKin) {
     exCtx.setTransform(1, 0, 0, 1, 0, 0);
+    exCtx.imageSmoothingEnabled = false;
     exCtx.drawImage(canvas, 0, 0, EX_W, EX_H);
 
     exCtx.save();
     exCtx.fillStyle = 'rgba(255, 252, 245, 0.96)';
     exCtx.beginPath();
-    if (exCtx.roundRect) exCtx.roundRect(33, 55, 474, 74, 15);
-    else exCtx.rect(33, 55, 474, 74);
+    if (exCtx.roundRect) exCtx.roundRect(44, 74, 632, 98, 20);
+    else exCtx.rect(44, 74, 632, 98);
     exCtx.fill();
     exCtx.fillStyle = '#E5A93C';
-    exCtx.fillRect(33, 55, 9, 74);
+    exCtx.fillRect(44, 74, 12, 98);
     exCtx.restore();
 
-    exCtx.font = '800 13px Prompt, sans-serif';
-    drawCenteredText(exCtx, currentStep.tag, 274, 82, 435, '#b87b14', null, 0);
+    exCtx.font = '800 17px Prompt, sans-serif';
+    drawCenteredText(exCtx, currentStep.tag, 366, 110, 580, '#b87b14', null, 0);
 
-    exCtx.font = '900 20px Prompt, sans-serif';
-    drawCenteredText(exCtx, currentStep.title, 274, 111, 435, '#1b222c', null, 0);
+    exCtx.font = '900 26px Prompt, sans-serif';
+    drawCenteredText(exCtx, currentStep.title, 366, 148, 580, '#1b222c', null, 0);
 
     if (showKin && currentStep.kin) {
-      exCtx.font = '900 35px Prompt, sans-serif';
-      drawCenteredText(exCtx, currentStep.kin, 270, 202, 465, '#FFD24C', '#14171d', 6);
+      exCtx.font = '900 46px Prompt, sans-serif';
+      drawCenteredText(exCtx, currentStep.kin, 360, 270, 620, '#FFD24C', '#14171d', 8);
     }
 
     if (currentStep.set === 'cafe') {
@@ -714,48 +716,48 @@
       exCtx.save();
       exCtx.fillStyle = 'rgba(220, 38, 38, 0.94)';
       exCtx.beginPath();
-      if (exCtx.roundRect) exCtx.roundRect(18, 15, 146, 32, 16);
-      else exCtx.rect(18, 15, 146, 32);
+      if (exCtx.roundRect) exCtx.roundRect(24, 20, 195, 42, 21);
+      else exCtx.rect(24, 20, 195, 42);
       exCtx.fill();
       exCtx.strokeStyle = '#ffffff';
-      exCtx.lineWidth = 2.5;
+      exCtx.lineWidth = 3;
       exCtx.stroke();
       exCtx.restore();
 
-      exCtx.font = '800 14px Prompt, sans-serif';
-      drawCenteredText(exCtx, '⏱️ DATE ' + mm + ':' + ss, 91, 36, 132, '#ffffff', null, 0);
+      exCtx.font = '800 19px Prompt, sans-serif';
+      drawCenteredText(exCtx, '⏱️ DATE ' + mm + ':' + ss, 121, 48, 175, '#ffffff', null, 0);
     }
 
     const badges = [
-      { show: t >= 10.2 && t < 17.2, text: '⏱️ Speed Dating รอบละ 3 นาที', y: 154 },
-      { show: t >= 13.5 && t < 17.2, text: '🎓 นักศึกษา 129 คน', y: 196 },
-      { show: t >= 15.2 && t < 17.2, text: '💌 รวมทั้งหมด 561 เดต', y: 239 }
+      { show: t >= 10.2 && t < 17.2, text: '⏱️ Speed Dating รอบละ 3 นาที', y: 205 },
+      { show: t >= 13.5 && t < 17.2, text: '🎓 นักศึกษา 129 คน', y: 262 },
+      { show: t >= 15.2 && t < 17.2, text: '💌 รวมทั้งหมด 561 เดต', y: 319 }
     ];
     badges.forEach(b => {
       if (!b.show) return;
       exCtx.save();
       exCtx.textAlign = 'left';
       exCtx.textBaseline = 'middle';
-      exCtx.font = '800 16.5px Prompt, sans-serif';
-      const w = exCtx.measureText(b.text).width + 32;
+      exCtx.font = '800 22px Prompt, sans-serif';
+      const w = exCtx.measureText(b.text).width + 44;
       exCtx.fillStyle = 'rgba(26, 32, 44, 0.94)';
       exCtx.beginPath();
-      if (exCtx.roundRect) exCtx.roundRect(27, b.y, w, 35, 10);
-      else exCtx.rect(27, b.y, w, 35);
+      if (exCtx.roundRect) exCtx.roundRect(36, b.y, w, 46, 14);
+      else exCtx.rect(36, b.y, w, 46);
       exCtx.fill();
       exCtx.strokeStyle = '#E5A93C';
-      exCtx.lineWidth = 2.5;
+      exCtx.lineWidth = 3;
       exCtx.stroke();
       exCtx.fillStyle = '#FFD24C';
-      exCtx.fillText(b.text, 43, b.y + 18);
+      exCtx.fillText(b.text, 58, b.y + 24);
       exCtx.restore();
     });
 
     if (document.getElementById('chk-sub').checked && currentStep.plainSub) {
-      exCtx.font = '900 21px Prompt, sans-serif';
+      exCtx.font = '900 28px Prompt, sans-serif';
       currentStep.plainSub.forEach((line, idx) => {
-        const yPos = 844 + idx * 32;
-        drawCenteredText(exCtx, line, 270, yPos, 480, idx === 1 ? '#FFD24C' : '#ffffff', '#000000', 5.5);
+        const yPos = 1125 + idx * 42;
+        drawCenteredText(exCtx, line, 360, yPos, 640, idx === 1 ? '#FFD24C' : '#ffffff', '#000000', 7);
       });
     }
   }
