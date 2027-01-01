@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Full 3D Isometric Studio</title>
+  <title>โต๊ะสืบเบาะแส C01 - Director's Cut (v20)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body {
-      background: #11141c;
+      background: #0d1017;
       font-family: 'Prompt', sans-serif;
       display: flex;
       align-items: center;
@@ -22,10 +22,10 @@
       width: min(100vw, 414px);
       height: min(100vh, 736px);
       aspect-ratio: 9 / 16;
-      background: #262936;
+      background: #1c2230;
       border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.9);
     }
     canvas#three-canvas { width: 100%; height: 100%; display: block; }
 
@@ -33,23 +33,23 @@
       position: absolute;
       inset: 0;
       pointer-events: none;
-      opacity: 0.055;
+      opacity: 0.05;
       background-image: radial-gradient(#000 1px, transparent 0);
       background-size: 4px 4px;
     }
 
     #kinetic-banner {
       position: absolute;
-      top: 40%;
+      top: 36%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0.72);
-      font-size: 42px;
+      font-size: 40px;
       font-weight: 900;
       letter-spacing: 2px;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.94);
+      color: rgba(255, 255, 255, 0.95);
       -webkit-text-stroke: 2px #14171d;
-      text-shadow: 0 10px 28px rgba(0,0,0,0.7);
+      text-shadow: 0 10px 28px rgba(0,0,0,0.75);
       pointer-events: none;
       opacity: 0;
       white-space: nowrap;
@@ -61,6 +61,22 @@
       transform: translate(-50%, -50%) scale(1);
     }
 
+    #date-clock {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(220, 38, 38, 0.94);
+      border: 2px solid #fff;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      z-index: 15;
+      display: none;
+      box-shadow: 0 4px 12px rgba(220,38,38,0.5);
+    }
+
     #hud-overlay {
       position: absolute;
       inset: 0;
@@ -68,7 +84,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 44px 16px 64px 16px;
+      padding: 44px 16px 62px 16px;
       z-index: 8;
     }
 
@@ -157,7 +173,7 @@
       position: absolute;
       top: 12px;
       right: 12px;
-      background: rgba(0,0,0,0.6);
+      background: rgba(0,0,0,0.65);
       padding: 4px 10px;
       border-radius: 20px;
       font-size: 11px;
@@ -167,7 +183,7 @@
     }
     #err-log {
       position: absolute;
-      top: 12px;
+      top: 42px;
       left: 12px;
       right: 12px;
       background: rgba(220,38,38,0.95);
@@ -187,6 +203,7 @@
   <canvas id="three-canvas"></canvas>
   <div id="grain-overlay"></div>
   <div id="kinetic-banner">CASE #C01</div>
+  <div id="date-clock">⏱️ DATE 03:00</div>
   <div id="timer-pill" onclick="resetShow()">00.0s / 59.5s ↻</div>
 
   <div id="hud-overlay">
@@ -205,11 +222,11 @@
   </div>
 
   <div id="controls">
-    <h2>🕵️‍♂️ โต๊ะสืบเบาะแส 3D Studio</h2>
-    <p>อัปโหลดไฟล์เสียง <b>CO1_voice.wav</b> ระบบจะปรับสปีด 1.06x (59.5 วิ) พร้อมฉาก Isometric Diorama, นักแสดง 3D และกราฟสถิติอัตโนมัติ</p>
+    <h2>🎬 โต๊ะสืบเบาะแส Director's Cut</h2>
+    <p>โลกเปิดโล่ง 3 เกาะลอยฟ้า: <b>ห้องสืบสวน ➔ คาเฟ่ดาดฟ้า Speed Dating ➔ เวทีกราฟ 3D</b> กล้องเหาะข้ามฉากจริง!</p>
     <input type="file" id="audio-input" accept="audio/*" style="display:none" />
     <button class="btn" onclick="document.getElementById('audio-input').click()">📂 เลือกไฟล์เสียง CO1_voice.wav</button>
-    <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ทดสอบดูแอนิเมชัน (ยังไม่ใส่เสียง)</button>
+    <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ทดสอบดูหนังเต็มเรื่อง (ยังไม่ใส่เสียง)</button>
   </div>
 </div>
 
@@ -221,9 +238,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=6"></script>
-<script src="character.js?v=13"></script>
-<script src="environment.js?v=6"></script>
+<script src="textures.js?v=20"></script>
+<script src="character.js?v=20"></script>
+<script src="environment.js?v=20"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -233,49 +250,55 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.92;
+  renderer.toneMappingExposure = 0.94;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x2a2d3d);
-  scene.fog = new THREE.FogExp2(0x2a2d3d, 0.032);
+  scene.background = new THREE.Color(0x262b3d);
+  scene.fog = new THREE.FogExp2(0x262b3d, 0.018); // หมอกบางๆ ให้มองเห็นวิวไกลสุดลูกหูลูกตา!
 
-  const camera = new THREE.PerspectiveCamera(36, 9 / 16, 0.1, 60);
-  camera.position.set(5.4, 5.0, 5.6);
+  // เปิดมุมมองกล้องกว้างขึ้น (FOV 42) เพื่อไม่ให้เฟรมอึดอัด
+  const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 80);
+  camera.position.set(5.6, 5.2, 5.8);
 
-  const hemi = new THREE.HemisphereLight(0xffe9c8, 0x2d3246, 0.55);
+  const hemi = new THREE.HemisphereLight(0xffe9c8, 0x2d3246, 0.65);
   scene.add(hemi);
 
   const sun = new THREE.DirectionalLight(0xffd699, 0.95);
-  sun.position.set(-5.5, 6.2, 2.2);
+  sun.position.set(-4.5, 7.5, 3.5);
   sun.castShadow = true;
   sun.shadow.mapSize.width = 1024;
   sun.shadow.mapSize.height = 1024;
   sun.shadow.bias = -0.001;
   scene.add(sun);
 
+  const env = StudioEnvironment.build(scene);
+  const CAFE_X = env.CAFE_X;   // เกาะคาเฟ่ดาดฟ้าอยู่ที่ X = 9.0
+  const ARENA_X = env.ARENA_X; // เกาะกราฟ 3D อยู่ที่ X = 18.0
+
   const redSpot = new THREE.PointLight(0xff2a3c, 0, 8);
-  redSpot.position.set(0.3, 2.4, 0.3);
+  redSpot.position.set(CAFE_X, 2.5, 0);
   scene.add(redSpot);
 
-  const env = StudioEnvironment.build(scene);
-
-  // สร้างนักแสดง 3D Cel-Shaded ทั้ง 4 ตัวในโลกเดียวกัน 100%
+  // สร้างนักแสดง 3D ทั้ง 4 ตัวประจำแต่ละเกาะ
   const detective = StudioCharacter.create({ role: 'detective' });
   const dateMan   = StudioCharacter.create({ role: 'man' });
   const dateWoman = StudioCharacter.create({ role: 'woman' });
   const demon     = StudioCharacter.create({ role: 'demon' });
 
+  // นักสืบยืนที่เกาะ 1 (X = 0)
   detective.mesh.position.set(0.35, 0.03, 0.25);
   detective.mesh.rotation.y = Math.PI / 4;
 
-  dateMan.mesh.position.set(-0.15, 0.03, 0.65);
-  dateMan.mesh.rotation.y = Math.PI * 0.42;
+  // คู่เดตนั่งเก้าอี้คาเฟ่ดาดฟ้าที่เกาะ 2 (X = 9.0) หันหน้าคุยกันข้ามโต๊ะกลม!
+  dateMan.mesh.position.set(CAFE_X - 0.62, 0.03, 0.62);
+  dateMan.mesh.rotation.y = Math.PI * 0.75;
 
-  dateWoman.mesh.position.set(0.95, 0.03, -0.25);
-  dateWoman.mesh.rotation.y = Math.PI * 0.08;
+  dateWoman.mesh.position.set(CAFE_X + 0.62, 0.03, -0.62);
+  dateWoman.mesh.rotation.y = -Math.PI * 0.25;
 
-  demon.mesh.position.set(-0.42, 0.03, 0.35);
-  demon.mesh.rotation.y = Math.PI / 4;
+  // เงาปีศาจโผล่ด้านหลังผู้ชายบนดาดฟ้าคาเฟ่
+  demon.mesh.position.set(CAFE_X - 0.92, 0.03, 0.32);
+  demon.mesh.rotation.y = Math.PI * 0.65;
 
   scene.add(detective.mesh, dateMan.mesh, dateWoman.mesh, demon.mesh);
 
@@ -316,15 +339,15 @@
   }
   const emoteBadge = createEmoteSprite();
 
-  // กราฟแท่ง 3D มีเส้นขอบหมึกดำ + ป้ายตัวเลขเหนือแท่งกราฟ
+  // กราฟแท่ง 3D ตั้งอยู่ที่เกาะ 3 (X = 18.0)
   const chartGroup = new THREE.Group();
-  chartGroup.position.set(0.45, 0.03, 0.25);
+  chartGroup.position.set(ARENA_X, 0.03, 0);
   chartGroup.rotation.y = Math.PI / 4;
 
   function makeBar(colorHex, xPos, labelText) {
-    const geo = new THREE.BoxGeometry(0.42, 1, 0.42);
+    const geo = new THREE.BoxGeometry(0.48, 1, 0.48);
     geo.translate(0, 0.5, 0);
-    const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.7 });
+    const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.65 });
     const mesh = new THREE.Mesh(geo, mat);
     const out = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x14171d, side: THREE.BackSide }));
     out.scale.set(1.06, 1.02, 1.06);
@@ -336,10 +359,10 @@
     c.width = 256; c.height = 128;
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#14171d';
-    ctx.fillRect(28, 24, 200, 80);
+    ctx.fillRect(24, 24, 208, 80);
     ctx.strokeStyle = '#E5A93C';
     ctx.lineWidth = 8;
-    ctx.strokeRect(28, 24, 200, 80);
+    ctx.strokeRect(24, 24, 208, 80);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 46px Prompt, sans-serif';
     ctx.textAlign = 'center';
@@ -348,35 +371,34 @@
 
     const lblTex = new THREE.CanvasTexture(c);
     const lblMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.75, 0.38),
+      new THREE.PlaneGeometry(0.85, 0.42),
       new THREE.MeshBasicMaterial({ map: lblTex, transparent: true, toneMapped: false })
     );
     lblMesh.position.set(xPos, 1.25, 0);
     return { mesh, lblMesh };
   }
 
-  const barNormal = makeBar(0x64748b, -0.68, 'ปกติ');
+  const barNormal = makeBar(0x64748b, -0.78, 'ปกติ');
   const barPsycho = makeBar(0xE5A93C, 0, '+25%');
-  const barSadist = makeBar(0xff4757, 0.68, '+28%');
+  const barSadist = makeBar(0xff4757, 0.78, '+28%');
   chartGroup.add(barNormal.mesh, barNormal.lblMesh, barPsycho.mesh, barPsycho.lblMesh, barSadist.mesh, barSadist.lblMesh);
-  chartGroup.visible = false;
   scene.add(chartGroup);
 
-  // ไทม์ไลน์ 8 ฉาก (59.5 วินาที) พร้อม Mood, Action, Emote และ Kinetic Banner
+  // ไทม์ไลน์ 8 ฉาก เหาะข้าม 3 เกาะเปิดโล่ง
   const timeline = [
-    { t: 0.0,  scene: 1, mood: 'neutral', action: 'talk',    emote: null,       kin: 'CASE #C01',   tag: "JOURNAL OF RESEARCH IN PERSONALITY", title: "งานวิจัยจิตวิทยา Speed Dating", sub: "งานวิจัยที่ตีพิมพ์ในวารสาร<br><span class='hl'>Journal of Research in Personality</span> เผยว่า..." },
-    { t: 4.2,  scene: 2, mood: 'shock',   action: 'shock',   emote: 'shock',    kin: 'PLOT TWIST',  tag: "ผลลัพธ์สุดช็อก", title: "ถูกเลือกเดตต่อ มากกว่าคนปกติ!", sub: "คนที่มีนิสัย <span class='danger'>ไซโคพาธ</span> และ <span class='danger'>ซาดิสม์</span><br>ถูกเลือกไปเดตต่อรอบสอง มากกว่าคนปกติครับ" },
-    { t: 9.2,  scene: 3, mood: 'analyze', action: 'walk',    emote: 'idea',     kin: '',            tag: "การทดลอง • ม.แอละแบมา", title: "ทดสอบ Speed Dating 561 เดต", sub: "ทีมวิจัยจากมหาวิทยาลัยแอละแบมา<br>ทดสอบ <span class='hl'>Speed Dating รอบละ 3 นาที</span>" },
-    { t: 13.5, scene: 3, mood: 'neutral', action: 'talk',    emote: null,       kin: '561 DATES',   tag: "กลุ่มตัวอย่างจริง", title: "นักศึกษา 129 คน • 561 เดต", sub: "กับนักศึกษา <span class='hl'>129 คน</span><br>รวมทั้งหมด <span class='hl'>561 เดต</span>" },
-    { t: 17.2, scene: 4, mood: 'neutral', action: 'talk',    emote: null,       kin: '+25% RATE',   tag: "สถิติโอกาสถูกขอเดตต่อ", title: "ไซโคพาธ +25% | ซาดิสม์ +28%", sub: "คนที่มีคะแนนไซโคพาธสูง<br>มีโอกาสถูกขอเดตต่อเพิ่มขึ้น <span class='hl'>25%</span>" },
-    { t: 21.5, scene: 4, mood: 'shock',   action: 'shock',   emote: null,       kin: '+28% SADIST', tag: "สถิติโอกาสถูกขอเดตต่อ", title: "สายซาดิสม์พุ่งสูงถึง +28%", sub: "และสายซาดิสม์<br>พุ่งสูงถึง <span class='danger'>28%</span>!" },
-    { t: 25.0, scene: 5, mood: 'analyze', action: 'analyze', emote: 'question', kin: 'WHY?',        tag: "ตั้งข้อสันนิษฐาน", title: "ทำไมคนใจร้ายถึงน่าดึงดูด?", sub: "ทำไมคนใจร้ายถึงดูน่าดึงดูด<br>ใน <span class='hl'>3 นาทีแรก</span>?" },
-    { t: 29.2, scene: 5, mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'ILLUSION',    tag: "คำตอบจากผลวิเคราะห์", title: "ภาพลวงตาของบุคลิกภาพ", sub: "คำตอบจากผลวิเคราะห์คือ<br><span class='hl'>ภาพลวงตาของบุคลิกภาพ</span> ครับ" },
-    { t: 33.8, scene: 6, mood: 'happy',   action: 'talk',    emote: 'charm',    kin: '',            tag: "กลไกสมองมนุษย์", title: "ตลก & เข้าสังคมเก่ง", sub: "สมองตีความนิสัยหุนหันพลันแล่นของไซโคพาธ<br>ว่าเป็นคน <span class='hl'>ตลกและเข้าสังคมเก่ง</span>" },
-    { t: 39.2, scene: 6, mood: 'happy',   action: 'talk',    emote: 'charm',    kin: '',            tag: "เสน่ห์หลอกตา", title: "เสน่ห์ดึงดูดทางกายภาพ", sub: "แถมมองคนที่มีแนวโน้มซาดิสม์<br>ว่ามี <span class='hl'>เสน่ห์ดึงดูดทางกายภาพ</span>" },
-    { t: 44.0, scene: 7, mood: 'shock',   action: 'shock',   emote: 'shock',    kin: 'NO EMPATHY',  tag: "จุดบอดอันตราย", title: "ขาดความเห็นอกเห็นใจ", sub: "โดยที่คู่เดตไม่ทันเห็นเลยว่า<br>อีกฝ่าย <span class='danger'>ขาดความเห็นอกเห็นใจ</span>" },
-    { t: 49.0, scene: 8, mood: 'analyze', action: 'analyze', emote: 'shock',    kin: 'THE TRAP',    tag: "สรุปคดี #C01", title: "กับดักของความประทับใจแรก", sub: "นี่คือ <span class='danger'>กับดักของความประทับใจแรก</span> ครับ<br>สมองเราแพ้ทางเสน่ห์ผิวเผินเสมอ" },
-    { t: 54.0, scene: 8, mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'FOLLOW CLUE', tag: "โต๊ะสืบเบาะแส • @tohsueb.clue", title: "กดติดตามไว้แกะรอยต่อ!", sub: "อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก<br>กดติดตาม <span class='hl'>โต๊ะสืบเบาะแส</span> ไว้เลยครับ!" }
+    { t: 0.0,  scene: 1, set: 'hq',    mood: 'neutral', action: 'talk',    emote: null,       kin: 'CASE #C01',   tag: "JOURNAL OF RESEARCH IN PERSONALITY", title: "งานวิจัยจิตวิทยา Speed Dating", sub: "งานวิจัยที่ตีพิมพ์ในวารสาร<br><span class='hl'>Journal of Research in Personality</span> เผยว่า..." },
+    { t: 4.2,  scene: 2, set: 'cafe',  mood: 'shock',   action: 'shock',   emote: 'shock',    kin: 'PLOT TWIST',  tag: "คาเฟ่ดาดฟ้า • Speed Dating", title: "ถูกเลือกเดตต่อ มากกว่าคนปกติ!", sub: "คนที่มีนิสัย <span class='danger'>ไซโคพาธ</span> และ <span class='danger'>ซาดิสม์</span><br>ถูกเลือกไปเดตต่อรอบสอง มากกว่าคนปกติครับ" },
+    { t: 9.2,  scene: 3, set: 'hq',    mood: 'analyze', action: 'walk',    emote: 'idea',     kin: '',            tag: "การทดลอง • ม.แอละแบมา", title: "ทดสอบ Speed Dating 561 เดต", sub: "ทีมวิจัยจากมหาวิทยาลัยแอละแบมา<br>ทดสอบ <span class='hl'>Speed Dating รอบละ 3 นาที</span>" },
+    { t: 13.5, scene: 3, set: 'hq',    mood: 'neutral', action: 'talk',    emote: null,       kin: '561 DATES',   tag: "กลุ่มตัวอย่างจริง", title: "นักศึกษา 129 คน • 561 เดต", sub: "กับนักศึกษา <span class='hl'>129 คน</span><br>รวมทั้งหมด <span class='hl'>561 เดต</span>" },
+    { t: 17.2, scene: 4, set: 'arena', mood: 'neutral', action: 'talk',    emote: null,       kin: '+25% RATE',   tag: "สถิติโอกาสถูกขอเดตต่อ", title: "ไซโคพาธ +25% | ซาดิสม์ +28%", sub: "คนที่มีคะแนนไซโคพาธสูง<br>มีโอกาสถูกขอเดตต่อเพิ่มขึ้น <span class='hl'>25%</span>" },
+    { t: 21.5, scene: 4, set: 'arena', mood: 'shock',   action: 'shock',   emote: null,       kin: '+28% SADIST', tag: "สถิติโอกาสถูกขอเดตต่อ", title: "สายซาดิสม์พุ่งสูงถึง +28%", sub: "และสายซาดิสม์<br>พุ่งสูงถึง <span class='danger'>28%</span>!" },
+    { t: 25.0, scene: 5, set: 'hq',    mood: 'analyze', action: 'analyze', emote: 'question', kin: 'WHY?',        tag: "ตั้งข้อสันนิษฐาน", title: "ทำไมคนใจร้ายถึงน่าดึงดูด?", sub: "ทำไมคนใจร้ายถึงดูน่าดึงดูด<br>ใน <span class='hl'>3 นาทีแรก</span>?" },
+    { t: 29.2, scene: 5, set: 'hq',    mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'ILLUSION',    tag: "คำตอบจากผลวิเคราะห์", title: "ภาพลวงตาของบุคลิกภาพ", sub: "คำตอบจากผลวิเคราะห์คือ<br><span class='hl'>ภาพลวงตาของบุคลิกภาพ</span> ครับ" },
+    { t: 33.8, scene: 6, set: 'cafe',  mood: 'happy',   action: 'gesture', emote: 'charm',    kin: '',            tag: "กลไกสมองมนุษย์ • คาเฟ่ดาดฟ้า", title: "ตลก & เข้าสังคมเก่ง", sub: "สมองตีความนิสัยหุนหันพลันแล่นของไซโคพาธ<br>ว่าเป็นคน <span class='hl'>ตลกและเข้าสังคมเก่ง</span>" },
+    { t: 39.2, scene: 6, set: 'cafe',  mood: 'blush',   action: 'laugh',   emote: 'charm',    kin: '',            tag: "เสน่ห์หลอกตา", title: "เสน่ห์ดึงดูดทางกายภาพ", sub: "แถมมองคนที่มีแนวโน้มซาดิสม์<br>ว่ามี <span class='hl'>เสน่ห์ดึงดูดทางกายภาพ</span>" },
+    { t: 44.0, scene: 7, set: 'cafe',  mood: 'shock',   action: 'recoil',  emote: 'shock',    kin: 'NO EMPATHY',  tag: "จุดบอดอันตราย", title: "ขาดความเห็นอกเห็นใจ", sub: "โดยที่คู่เดตไม่ทันเห็นเลยว่า<br>อีกฝ่าย <span class='danger'>ขาดความเห็นอกเห็นใจ</span>" },
+    { t: 49.0, scene: 8, set: 'hq',    mood: 'analyze', action: 'analyze', emote: 'shock',    kin: 'THE TRAP',    tag: "สรุปคดี #C01", title: "กับดักของความประทับใจแรก", sub: "นี่คือ <span class='danger'>กับดักของความประทับใจแรก</span> ครับ<br>สมองเราแพ้ทางเสน่ห์ผิวเผินเสมอ" },
+    { t: 54.0, scene: 8, set: 'hq',    mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'FOLLOW CLUE', tag: "โต๊ะสืบเบาะแส • @tohsueb.clue", title: "กดติดตามไว้แกะรอยต่อ!", sub: "อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก<br>กดติดตาม <span class='hl'>โต๊ะสืบเบาะแส</span> ไว้เลยครับ!" }
   ];
 
   let audioEl = null, audioCtx = null, analyser = null, dataArray = null;
@@ -423,10 +445,11 @@
   const subBox = document.getElementById('subtitle-box');
   const timerPill = document.getElementById('timer-pill');
   const kinBanner = document.getElementById('kinetic-banner');
+  const dateClock = document.getElementById('date-clock');
   const b1 = document.getElementById('b1'), b2 = document.getElementById('b2'), b3 = document.getElementById('b3');
 
   let lastStepIndex = -1;
-  const camPos = new THREE.Vector3(5.4, 5.0, 5.6);
+  const camPos = new THREE.Vector3(5.6, 5.2, 5.8);
   const camLook = new THREE.Vector3(0.1, 1.0, 0.1);
 
   function animate(now) {
@@ -491,20 +514,45 @@
     const sc = currentStep.scene;
     const isDark = (sc === 7);
 
-    detective.mesh.visible = (sc === 1 || sc === 3 || sc === 5 || sc === 8);
-    dateMan.mesh.visible   = (sc === 2 || sc === 6 || sc === 7);
-    dateWoman.mesh.visible = (sc === 2 || sc === 6 || sc === 7);
-    demon.mesh.visible     = (sc === 2 || sc === 7);
-    chartGroup.visible     = (sc === 4);
-
-    scene.background.setHex(isDark ? 0x10131a : 0x2a2d3d);
-    scene.fog.color.setHex(isDark ? 0x10131a : 0x2a2d3d);
-    hemi.intensity = isDark ? 0.15 : 0.55;
-    sun.intensity = isDark ? 0.12 : 0.95;
-    redSpot.intensity = isDark ? 2.6 : (sc === 2 ? 0.9 : 0);
     env.setDarkMode(isDark);
+    dateClock.style.display = (currentStep.set === 'cafe') ? 'block' : 'none';
+    if (currentStep.set === 'cafe') {
+      const rem = Math.max(0, 180 - Math.floor((t % 10) * 18));
+      const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+      const ss = String(rem % 60).padStart(2, '0');
+      dateClock.textContent = `⏱️ DATE ${mm}:${ss}`;
+    }
 
-    // การเดินก้าวขาเข้าใกล้โต๊ะวิจัยใน Scene 3 (9.2s - 13.5s)
+    demon.mesh.visible = (sc === 2 || sc === 7);
+
+    // บรรยากาศแสงท้องฟ้าเปิดโล่งของแต่ละเกาะ
+    if (isDark) {
+      scene.background.setHex(0x0b0e17);
+      scene.fog.color.setHex(0x0b0e17);
+      hemi.intensity = 0.16;
+      sun.intensity = 0.12;
+      redSpot.intensity = 3.0;
+    } else if (currentStep.set === 'cafe') {
+      scene.background.setHex(0x1b2236); // ท้องฟ้ายามค่ำสีน้ำเงินเข้มโปร่งโล่ง
+      scene.fog.color.setHex(0x1b2236);
+      hemi.intensity = 0.7;
+      sun.intensity = 0.85;
+      redSpot.intensity = (sc === 2) ? 0.9 : 0;
+    } else if (currentStep.set === 'arena') {
+      scene.background.setHex(0x141926);
+      scene.fog.color.setHex(0x141926);
+      hemi.intensity = 0.65;
+      sun.intensity = 1.05;
+      redSpot.intensity = 0;
+    } else {
+      scene.background.setHex(0x282e42);
+      scene.fog.color.setHex(0x282e42);
+      hemi.intensity = 0.62;
+      sun.intensity = 0.95;
+      redSpot.intensity = 0;
+    }
+
+    // นักสืบเดินในเกาะที่ 1
     if (sc === 3 && currentStep.action === 'walk') {
       detective.mesh.position.lerp(new THREE.Vector3(0.05, 0.03, 0.45), 0.04);
       detective.mesh.rotation.y += (0.2 - detective.mesh.rotation.y) * 0.06;
@@ -513,89 +561,93 @@
       detective.mesh.rotation.y += (Math.PI / 4 - detective.mesh.rotation.y) * 0.08;
     }
 
-    // กระโดดตกใจใน Scene 2 และ Scene 7
-    const dt = t - stepStartTime;
-    if (currentStep.action === 'shock' && dt < 0.42) {
-      const jump = Math.sin((dt / 0.42) * Math.PI) * 0.18;
-      detective.mesh.position.y = 0.03 + jump;
-      dateMan.mesh.position.y = 0.03 + jump;
+    // ผู้หญิงผงะถอยเก้าอี้บนดาดฟ้าคาเฟ่ใน Scene 7
+    if (sc === 7) {
+      dateWoman.mesh.position.lerp(new THREE.Vector3(CAFE_X + 0.82, 0.03, -0.82), 0.08);
     } else {
-      detective.mesh.position.y = 0.03;
-      dateMan.mesh.position.y = 0.03;
+      dateWoman.mesh.position.lerp(new THREE.Vector3(CAFE_X + 0.62, 0.03, -0.62), 0.1);
     }
 
     detective.update(t, {
-      voice: detective.mesh.visible ? voiceLevel : 0,
+      voice: currentStep.set === 'hq' ? voiceLevel : 0,
       mood: currentStep.mood,
-      action: currentStep.action
+      action: currentStep.action,
+      sit: false
     });
 
     dateMan.update(t + 0.4, {
-      voice: sc === 6 ? 0.45 : 0,
-      mood: sc === 6 ? 'happy' : 'neutral',
-      action: sc === 6 ? 'talk' : 'idle'
+      voice: (sc === 6 || sc === 2) ? 0.55 : 0,
+      mood: sc === 7 ? 'analyze' : 'happy',
+      action: sc === 6 ? 'gesture' : (sc === 2 ? 'gesture' : 'idle'),
+      sit: true
     });
 
     dateWoman.update(t + 1.1, {
-      voice: sc === 6 ? 0.35 : 0,
-      mood: sc === 7 ? 'shock' : 'happy',
-      action: sc === 7 ? 'shock' : 'talk'
+      voice: sc === 6 ? 0.4 : 0,
+      mood: sc === 7 ? 'shock' : (sc === 6 ? 'blush' : 'happy'),
+      action: sc === 7 ? 'recoil' : 'laugh',
+      sit: true
     });
 
     demon.update(t + 1.8, {
-      voice: 0.4,
+      voice: 0.45,
       mood: 'neutral',
-      action: 'talk'
+      action: 'talk',
+      sit: false
     });
 
     if (emoteBadge.mesh.visible) {
-      const targetChar = detective.mesh.visible ? detective.mesh : dateWoman.mesh;
+      const targetChar = (currentStep.set === 'hq') ? detective.mesh : dateWoman.mesh;
       emoteBadge.mesh.position.set(
         targetChar.position.x,
-        1.48 + Math.sin(t * 6) * 0.035,
+        (targetChar === dateWoman.mesh ? 1.38 : 1.48) + Math.sin(t * 6) * 0.035,
         targetChar.position.z
       );
       emoteBadge.mesh.lookAt(camera.position);
     }
 
-    // มุมกล้องภาพยนตร์ 8 ฉาก
+    // มุมกล้องภาพยนตร์เปิดโล่ง เหาะข้าม 3 เกาะจริง!
     if (sc === 1) {
-      const zoom = Math.min(1.4, t * 0.25);
-      camPos.set(5.4 - zoom, 5.0 - zoom * 0.85, 5.6 - zoom);
+      const zoom = Math.min(1.2, t * 0.22);
+      camPos.set(5.4 - zoom, 4.8 - zoom * 0.8, 5.6 - zoom);
       camLook.set(0.1, 1.0, 0.1);
     } else if (sc === 2) {
-      camPos.set(3.2, 2.5, 3.4);
-      camLook.set(0.35, 0.9, 0.2);
+      // เหาะข้ามมาที่เกาะคาเฟ่ดาดฟ้า มุมกว้างเห็นซุ้มไฟราว เมืองยามค่ำ คู่เดต และเงาปีศาจ!
+      camPos.set(CAFE_X + 4.4, 3.6, 4.6);
+      camLook.set(CAFE_X, 0.85, 0);
     } else if (sc === 3) {
-      camPos.set(2.3, 2.05, 2.5);
+      camPos.set(2.6, 2.2, 2.8);
       camLook.set(0.05, 0.9, 0.35);
     } else if (sc === 4) {
-      camPos.set(3.1, 2.6, 3.3);
-      camLook.set(0.45, 0.85, 0.25);
+      // เหาะข้ามไปลานข้อมูลกราฟ 3D (X = 18)
+      camPos.set(ARENA_X + 3.4, 2.8, 3.6);
+      camLook.set(ARENA_X, 0.9, 0);
       const p1 = Math.min(1, Math.max(0, (t - 17.2) / 1.3));
       const p2 = Math.min(1, Math.max(0, (t - 21.2) / 1.1));
-      barNormal.mesh.scale.y = 0.08 + p1 * 0.55;
-      barPsycho.mesh.scale.y = 0.08 + p1 * 1.25;
-      barSadist.mesh.scale.y = 0.08 + p1 * 1.25 + p2 * 0.42;
-      barNormal.lblMesh.position.y = barNormal.mesh.scale.y + 0.28;
-      barPsycho.lblMesh.position.y = barPsycho.mesh.scale.y + 0.28;
-      barSadist.lblMesh.position.y = barSadist.mesh.scale.y + 0.28;
+      barNormal.mesh.scale.y = 0.08 + p1 * 0.65;
+      barPsycho.mesh.scale.y = 0.08 + p1 * 1.35;
+      barSadist.mesh.scale.y = 0.08 + p1 * 1.35 + p2 * 0.45;
+      barNormal.lblMesh.position.y = barNormal.mesh.scale.y + 0.3;
+      barPsycho.lblMesh.position.y = barPsycho.mesh.scale.y + 0.3;
+      barSadist.lblMesh.position.y = barSadist.mesh.scale.y + 0.3;
     } else if (sc === 5) {
-      camPos.set(1.9, 1.75, 2.0);
+      camPos.set(2.3, 1.95, 2.5);
       camLook.set(0.35, 0.95, 0.25);
     } else if (sc === 6) {
-      camPos.set(3.0, 2.4, 3.2);
-      camLook.set(0.4, 0.88, 0.2);
+      // มุมข้ามไหล่ผู้ชาย (Over-the-Shoulder Shot) บนคาเฟ่ดาดฟ้า เห็นผู้หญิงหัวเราะเขินและวิวตึกเมืองด้านหลัง!
+      camPos.set(CAFE_X - 2.2, 1.65, 2.2);
+      camLook.set(CAFE_X + 0.35, 0.85, -0.35);
     } else if (sc === 7) {
-      camPos.set(2.2, 1.95, 2.4);
-      camLook.set(0.15, 0.9, 0.35);
+      // มุมดราม่าไฟดับเหลือสปอตไลต์แดง เห็นเงาปีศาจโอบหลังและผู้หญิงผงะถอย
+      camPos.set(CAFE_X + 3.1, 2.3, 3.3);
+      camLook.set(CAFE_X - 0.1, 0.85, 0.1);
     } else if (sc === 8) {
-      const pull = Math.min(1.8, (t - 49.0) * 0.18);
-      camPos.set(2.6 + pull, 2.3 + pull * 0.8, 2.8 + pull);
-      camLook.set(0.15, 0.98, 0.1);
+      const pull = Math.min(1.6, (t - 49.0) * 0.16);
+      camPos.set(3.2 + pull, 2.8 + pull * 0.8, 3.4 + pull);
+      camLook.set(0.15, 1.0, 0.1);
     }
 
-    camera.position.lerp(camPos, 0.065);
+    camera.position.lerp(camPos, 0.075);
     camera.lookAt(camLook);
 
     renderer.render(scene, camera);
