@@ -1,4 +1,4 @@
-// environment.js - Open-Air 3-Island Floating Diorama World (v20 - Zero Claustrophobia)
+// environment.js - Perfected Blocking & Framing 3-Island World (v21)
 const StudioEnvironment = (() => {
   function inkOutline(mesh, scale = 1.025) {
     const mat = new THREE.MeshBasicMaterial({ color: 0x161311, side: THREE.BackSide });
@@ -45,6 +45,27 @@ const StudioEnvironment = (() => {
     return new THREE.CanvasTexture(c);
   }
 
+  function createMenuBoardTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(12, 12, 232, 232);
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(12, 12, 232, 232);
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 32px Prompt, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('CAFE MENU', 128, 64);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 22px Prompt, sans-serif';
+    ctx.fillText('Latte ....... 85.-', 128, 118);
+    ctx.fillText('Mocha ...... 95.-', 128, 158);
+    ctx.fillText('Matcha .... 105.-', 128, 198);
+    return new THREE.CanvasTexture(c);
+  }
+
   function build(scene) {
     const plankTex = StudioTextures.createPlankWoodTexture();
     const wallTex = StudioTextures.createWarmWallTexture();
@@ -52,16 +73,18 @@ const StudioEnvironment = (() => {
     const paperTex = StudioTextures.createPaperTexture();
     const tileTex = createCafeTileTexture();
     const signTex = createTableSignTexture();
+    const menuTex = createMenuBoardTexture();
 
     const matFloor = new THREE.MeshStandardMaterial({ map: plankTex, roughness: 0.8 });
     const matWood = new THREE.MeshStandardMaterial({ color: 0x9c663b, roughness: 0.75 });
     const matDarkWood = new THREE.MeshStandardMaterial({ color: 0x543118, roughness: 0.8 });
     const matWall = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 });
+    const matWallTrim = new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.85 });
     const matBrass = new THREE.MeshStandardMaterial({ color: 0xe5a93c, metalness: 0.6, roughness: 0.3 });
     const matInk = new THREE.MeshStandardMaterial({ color: 0x221f1d, roughness: 0.7 });
 
     // =========================================================================
-    // เกาะที่ 1 (X = 0): Detective Open-Air Loft (โปร่งโล่ง ไม่ทึบตัน)
+    // เกาะที่ 1 (X = 0): ห้องสืบสวนนักสืบเต็มบาน + หน้าต่างเปิดรับแสงแดด
     // =========================================================================
     const hqGroup = new THREE.Group();
     hqGroup.position.set(0, 0, 0);
@@ -73,38 +96,59 @@ const StudioEnvironment = (() => {
     floor1.receiveShadow = true;
     hqGroup.add(base1, floor1);
 
-    // ผนังเตี้ยโปร่ง + เสาไม้เปิดรับท้องฟ้า (ไม่ปิดทึบจนอึดอัด)
-    const halfWallL = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 4.5), matWall), 1.015);
-    halfWallL.position.set(-2.18, 0.675, 0);
-    halfWallL.receiveShadow = true;
+    const wallH = 2.95;
+    const leftWall = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.16, wallH, 4.6), matWall), 1.01);
+    leftWall.position.set(-2.22, wallH / 2, 0);
+    leftWall.receiveShadow = true;
 
-    const halfWallR = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.55, 0.14), matWall), 1.015);
-    halfWallR.position.set(0, 1.275, -2.18);
-    halfWallR.receiveShadow = true;
-    hqGroup.add(halfWallL, halfWallR);
+    const rightWall = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(4.6, wallH, 0.16), matWall), 1.01);
+    rightWall.position.set(0, wallH / 2, -2.22);
+    rightWall.receiveShadow = true;
 
-    // เสาไม้โครงหลังคาโปร่ง
-    [[-2.18, -2.18], [-2.18, 2.18], [2.18, -2.18]].forEach(([px, pz]) => {
-      const post = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.75, 0.18), matDarkWood), 1.03);
-      post.position.set(px, 1.375, pz);
-      hqGroup.add(post);
-    });
+    const trimL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 4.62), matWallTrim);
+    trimL.position.set(-2.22, wallH + 0.04, 0);
+    const trimR = new THREE.Mesh(new THREE.BoxGeometry(4.62, 0.12, 0.18), matWallTrim);
+    trimR.position.set(0, wallH + 0.04, -2.22);
+    hqGroup.add(leftWall, rightWall, trimL, trimR);
 
-    // กรอบหน้าต่างเปิดโล่งมองเห็นท้องฟ้าเต็มตา
-    const winFrame = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 1.45), matWood), 1.03);
-    winFrame.position.set(-2.16, 1.95, 0.2);
-    hqGroup.add(winFrame);
+    // หน้าต่างบานเปิด + ลำแสงแดดอุ่น
+    const winGroup = new THREE.Group();
+    winGroup.position.set(-2.12, 1.82, 0.2);
+    const winFrame = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.38, 1.25), matWood), 1.03);
+    const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.24), new THREE.MeshBasicMaterial({ color: 0xfff5d6 }));
+    winGlass.rotation.y = Math.PI / 2;
+    winGlass.position.x = 0.07;
+    const sash = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.2, 0.56), matWood), 1.04);
+    sash.position.set(0.24, 0, -0.25);
+    sash.rotation.y = 0.55;
+    winGroup.add(winFrame, winGlass, sash);
+    hqGroup.add(winGroup);
 
-    // บอร์ดสืบสวนด้ายแดง
+    const sunBeam = new THREE.Mesh(
+      new THREE.ConeGeometry(1.45, 4.2, 4, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe4a3, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false })
+    );
+    sunBeam.position.set(-0.6, 1.35, 0.25);
+    sunBeam.rotation.set(0, 0.35, -0.82);
+    hqGroup.add(sunBeam);
+
+    // กรอบรูป + บอร์ดสืบสวนด้ายแดง
+    const smallFrame = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.58), matWood), 1.04);
+    smallFrame.position.set(-2.12, 1.98, -1.35);
+    const smallPic = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.6), new THREE.MeshBasicMaterial({ color: 0xcbd5e1 }));
+    smallPic.rotation.y = Math.PI / 2;
+    smallPic.position.set(-2.07, 1.98, -1.35);
+    hqGroup.add(smallFrame, smallPic);
+
     const boardGroup = new THREE.Group();
-    boardGroup.position.set(0.45, 1.65, -2.06);
-    const boardOuter = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.22, 0.08), matWood), 1.025);
-    const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(1.82, 1.1), new THREE.MeshStandardMaterial({ map: corkTex, roughness: 0.85 }));
+    boardGroup.position.set(0.5, 1.92, -2.1);
+    const boardOuter = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.2, 0.08), matWood), 1.025);
+    const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 1.08), new THREE.MeshStandardMaterial({ map: corkTex, roughness: 0.85 }));
     boardFace.position.z = 0.045;
     boardGroup.add(boardOuter, boardFace);
     hqGroup.add(boardGroup);
 
-    // ตู้หนังสือไม้ + ต้นไม้
+    // ตู้หนังสือ + ต้นไม้
     const shelfGroup = new THREE.Group();
     shelfGroup.position.set(1.45, 0, -1.65);
     const shelfBody = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 0.42), matWood), 1.03);
@@ -127,7 +171,7 @@ const StudioEnvironment = (() => {
     shelfGroup.add(pot, plant);
     hqGroup.add(shelfGroup);
 
-    // โต๊ะทำงานนักสืบ + โคมไฟทองเหลือง + เอกสาร + แก้วกาแฟ
+    // โต๊ะทำงานนักสืบ
     const deskGroup = new THREE.Group();
     deskGroup.position.set(-0.95, 0, 0.55);
     const deskTop = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.09, 1.85), matWood), 1.02);
@@ -165,113 +209,117 @@ const StudioEnvironment = (() => {
     scene.add(hqGroup);
 
     // =========================================================================
-    // เกาะที่ 2 (X = 9.0): Rooftop Open-Air Speed Dating Cafe (ไร้ผนังทึบ หายใจโล่ง!)
+    // เกาะที่ 2 (X = 11.0): Rooftop Cafe (ไร้เสาหน้ากล้อง + บาร์กาแฟ + วิวเมืองเต็มตา!)
     // =========================================================================
-    const CAFE_X = 9.0;
+    const CAFE_X = 11.0;
     const cafeGroup = new THREE.Group();
     cafeGroup.position.set(CAFE_X, 0, 0);
 
-    // พื้นระเบียงดาดฟ้าลายกระเบื้องคาเฟ่ + ราวกันตกไม้โปร่งเตี้ยๆ
-    const cafeBase = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.28, 5.2), matDarkWood), 1.012);
+    const cafeBase = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.28, 5.4), matDarkWood), 1.012);
     cafeBase.position.y = -0.14;
     const cafeFloor = new THREE.Mesh(
-      new THREE.BoxGeometry(5.05, 0.04, 5.05),
+      new THREE.BoxGeometry(5.25, 0.04, 5.25),
       new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.65 })
     );
     cafeFloor.position.y = 0.01;
     cafeFloor.receiveShadow = true;
     cafeGroup.add(cafeBase, cafeFloor);
 
-    // ราวระเบียงโปร่งรอบขอบดาดฟ้า (มองเห็นวิวตึกเมืองและท้องฟ้ายามค่ำรอบทิศ!)
-    const railMat = matDarkWood;
-    const railBackL = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 5.0), railMat), 1.04);
-    railBackL.position.set(-2.45, 0.65, 0);
-    const railBackR = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.08, 0.08), railMat), 1.04);
-    railBackR.position.set(0, 0.65, -2.45);
+    // ราวกันตกไม้เฉพาะขอบด้านหลังซ้ายและขวา (เปิดด้านหน้ากล้องให้โล่ง 100%)
+    const railBackL = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 5.2), matDarkWood), 1.04);
+    railBackL.position.set(-2.55, 0.65, 0);
+    const railBackR = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.08, 0.08), matDarkWood), 1.04);
+    railBackR.position.set(0, 0.65, -2.55);
     cafeGroup.add(railBackL, railBackR);
 
-    for (let i = -2.2; i <= 2.2; i += 0.55) {
-      const balL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 8), railMat);
-      balL.position.set(-2.45, 0.325, i);
-      const balR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 8), railMat);
-      balR.position.set(i, 0.325, -2.45);
+    for (let i = -2.3; i <= 2.3; i += 0.55) {
+      const balL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 8), matDarkWood);
+      balL.position.set(-2.55, 0.325, i);
+      const balR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 8), matDarkWood);
+      balR.position.set(i, 0.325, -2.55);
       cafeGroup.add(balL, balR);
     }
 
-    // เสาไม้สูง 4 มุม + ซุ้มไฟราวสีทองโรแมนติก (Fairy String Lights)
-    const corners = [[-2.4, -2.4], [-2.4, 2.4], [2.4, -2.4], [2.4, 2.4]];
-    corners.forEach(([cx, cz]) => {
-      const pole = inkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.85, 10), matDarkWood), 1.05);
-      pole.position.set(cx, 1.425, cz);
+    // เสาไฟราวเฉพาะด้านหลัง 3 ต้น (ตัดเสาหน้าขวา (2.4, 2.4) ทิ้งถาวร ไม่บังกล้องอีกต่อไป!)
+    [[-2.5, -2.5], [-2.5, 2.5], [2.5, -2.5]].forEach(([cx, cz]) => {
+      const pole = inkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.9, 10), matDarkWood), 1.05);
+      pole.position.set(cx, 1.45, cz);
       cafeGroup.add(pole);
     });
 
-    // หลอดไฟราวสีทองห้อยโค้งพาดกลางดาดฟ้า
+    // หลอดไฟราวสีทองพาดขอบหลัง 2 ด้าน
     for (let s = 0; s <= 10; s++) {
       const frac = s / 10;
-      const lx = -2.4 + frac * 4.8;
-      const lz = -2.4 + frac * 4.8;
-      const sag = Math.sin(frac * Math.PI) * 0.35;
-      const bulbMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055, 10, 10),
-        new THREE.MeshBasicMaterial({ color: 0xffdf73 })
-      );
-      bulbMesh.position.set(lx, 2.75 - sag, -2.35);
-      cafeGroup.add(bulbMesh);
-
-      const bulbMesh2 = bulbMesh.clone();
-      bulbMesh2.position.set(-2.35, 2.75 - sag, lz);
-      cafeGroup.add(bulbMesh2);
+      const pos = -2.5 + frac * 5.0;
+      const sag = Math.sin(frac * Math.PI) * 0.32;
+      const bulb1 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffdf73 }));
+      bulb1.position.set(pos, 2.82 - sag, -2.45);
+      const bulb2 = bulb1.clone();
+      bulb2.position.set(-2.45, 2.82 - sag, pos);
+      cafeGroup.add(bulb1, bulb2);
     }
 
-    const cafeWarmLight = new THREE.PointLight(0xffb84d, 1.35, 7.5);
-    cafeWarmLight.position.set(0, 2.5, 0);
+    const cafeWarmLight = new THREE.PointLight(0xffb84d, 1.45, 8.5);
+    cafeWarmLight.position.set(0.2, 2.6, 0.2);
     cafeGroup.add(cafeWarmLight);
 
-    // ต้นไม้พุ่มและกระถางดอกไม้ตกแต่งดาดฟ้า
-    [[-1.95, -1.95], [1.95, -1.95], [-1.95, 1.95]].forEach(([tx, tz]) => {
-      const pot = inkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.34, 12), new THREE.MeshStandardMaterial({ color: 0xd97706 })), 1.05);
-      pot.position.set(tx, 0.18, tz);
-      const bush = inkOutline(new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), new THREE.MeshStandardMaterial({ color: 0x16a34a })), 1.05);
-      bush.position.set(tx, 0.56, tz);
+    // เคาน์เตอร์บาร์กาแฟ + เครื่องชงกาแฟ + ป้ายเมนูด้านหลังขวา (เติมฉากหลังคาเฟ่ให้มีชีวิตชีวา!)
+    const barGroup = new THREE.Group();
+    barGroup.position.set(0.75, 0, -1.95);
+    const barCounter = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.92, 0.68), matWood), 1.025);
+    barCounter.position.y = 0.46;
+    const barTop = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.07, 0.78), matDarkWood), 1.03);
+    barTop.position.y = 0.95;
+    const espresso = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.38, 0.35), new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.4 })), 1.05);
+    espresso.position.set(-0.45, 1.17, 0);
+    const menuStand = inkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.62, 0.05), new THREE.MeshStandardMaterial({ map: menuTex })), 1.05);
+    menuStand.position.set(0.55, 1.28, 0.05);
+    menuStand.rotation.y = -0.18;
+    barGroup.add(barCounter, barTop, espresso, menuStand);
+    cafeGroup.add(barGroup);
+
+    // ต้นไม้พุ่มประดับมุมซ้ายและขวา
+    [[-2.05, -2.05], [-2.05, 1.95], [2.15, -1.95]].forEach(([tx, tz]) => {
+      const pot = inkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0xd97706 })), 1.05);
+      pot.position.set(tx, 0.19, tz);
+      const bush = inkOutline(new THREE.Mesh(new THREE.DodecahedronGeometry(0.35, 1), new THREE.MeshStandardMaterial({ color: 0x16a34a })), 1.05);
+      bush.position.set(tx, 0.6, tz);
       cafeGroup.add(pot, bush);
     });
 
-    // เส้นขอบฟ้าตึกเมืองยามค่ำไกลๆ ด้านหลังเกาะคาเฟ่ (สร้างความลึกและพื้นที่หายใจ!)
+    // เส้นขอบฟ้าตึกเมืองยามค่ำระดับสายตาด้านหลังซ้ายและขวา (เห็นตึกและแสงไฟเต็มเฟรม!)
     const cityGroup = new THREE.Group();
-    cityGroup.position.set(-4.5, -1.8, -4.5);
+    cityGroup.position.set(-4.2, -0.4, -4.2);
     const bldgData = [
-      { x: -3.5, z: 2.0, w: 1.6, h: 4.5, d: 1.6 },
-      { x: -1.5, z: -0.5, w: 1.8, h: 6.2, d: 1.8 },
-      { x: 1.0,  z: -2.0, w: 2.0, h: 5.4, d: 2.0 },
-      { x: 3.6,  z: -3.2, w: 1.7, h: 6.8, d: 1.7 },
-      { x: 6.2,  z: -4.2, w: 1.9, h: 4.8, d: 1.9 }
+      { x: -4.2, z: 3.5,  w: 1.8, h: 4.6, d: 1.8 },
+      { x: -2.2, z: 1.2,  w: 2.0, h: 5.8, d: 2.0 },
+      { x: 0.2,  z: -1.0, w: 2.2, h: 5.2, d: 2.2 },
+      { x: 2.8,  z: -2.4, w: 2.0, h: 6.4, d: 2.0 },
+      { x: 5.4,  z: -3.6, w: 2.2, h: 5.0, d: 2.2 },
+      { x: 8.0,  z: -4.6, w: 2.0, h: 5.6, d: 2.0 }
     ];
     bldgData.forEach(b => {
       const bMesh = new THREE.Mesh(
         new THREE.BoxGeometry(b.w, b.h, b.d),
-        new THREE.MeshBasicMaterial({ color: 0x171c28 })
+        new THREE.MeshBasicMaterial({ color: 0x151b29 })
       );
       bMesh.position.set(b.x, b.h / 2, b.z);
       cityGroup.add(bMesh);
 
-      // หน้าต่างไฟสีทองเล็กๆ บนตึกไกล
-      for (let wy = 1.2; wy < b.h - 0.6; wy += 0.65) {
-        if (Math.random() > 0.35) {
-          const winLit = new THREE.Mesh(
-            new THREE.PlaneGeometry(0.22, 0.28),
-            new THREE.MeshBasicMaterial({ color: 0xfde047 })
-          );
-          winLit.position.set(b.x + 0.35, wy, b.z + b.d / 2 + 0.02);
-          cityGroup.add(winLit);
-        }
+      for (let wy = 1.0; wy < b.h - 0.5; wy += 0.55) {
+        const winLit1 = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.26), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+        winLit1.position.set(b.x + 0.35, wy, b.z + b.d / 2 + 0.02);
+        const winLit2 = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.26), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+        winLit2.position.set(b.x + b.w / 2 + 0.02, wy, b.z + 0.35);
+        winLit2.rotation.y = Math.PI / 2;
+        cityGroup.add(winLit1, winLit2);
       }
     });
     cafeGroup.add(cityGroup);
 
     // โต๊ะกลม Speed Dating ตรงกลางระเบียง + ป้าย #04 + แก้วกาแฟ + ดอกกุหลาบ
     const tableCenter = new THREE.Group();
-    tableCenter.position.set(0, 0, 0);
+    tableCenter.position.set(0, 0, 0.15);
 
     const tTop = inkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 24), matWood), 1.025);
     tTop.position.y = 0.72;
@@ -288,14 +336,14 @@ const StudioEnvironment = (() => {
     signBoard.rotation.y = Math.PI / 4;
 
     const cup1 = inkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.11, 14), new THREE.MeshStandardMaterial({ color: 0xffffff })), 1.07);
-    cup1.position.set(-0.24, 0.805, 0.15);
+    cup1.position.set(-0.24, 0.805, 0.12);
     const cup2 = inkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.11, 14), new THREE.MeshStandardMaterial({ color: 0xfef08a })), 1.07);
-    cup2.position.set(0.24, 0.805, -0.15);
+    cup2.position.set(0.24, 0.805, -0.12);
 
     const vase = inkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 })), 1.07);
-    vase.position.set(-0.12, 0.82, -0.18);
+    vase.position.set(-0.08, 0.82, -0.18);
     const rose = inkOutline(new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf43f5e })), 1.08);
-    rose.position.set(-0.12, 0.92, -0.18);
+    rose.position.set(-0.08, 0.92, -0.18);
 
     tableCenter.add(signBoard, cup1, cup2, vase, rose);
     cafeGroup.add(tableCenter);
@@ -319,16 +367,17 @@ const StudioEnvironment = (() => {
       return ch;
     }
 
-    const chairMan = makeCafeChair(-0.62, 0.62, Math.PI * 0.75);
-    const chairWoman = makeCafeChair(0.62, -0.62, -Math.PI * 0.25);
+    // วางเก้าอี้ซ้าย (-0.75, 0.15) และขวา (0.75, 0.15) หันเข้าหากันด้านข้างกล้อง (เห็นหน้าชัดทั้งคู่ ไม่มีใครบังใคร!)
+    const chairMan = makeCafeChair(-0.75, 0.15, Math.PI / 2);
+    const chairWoman = makeCafeChair(0.75, 0.15, -Math.PI / 2);
     cafeGroup.add(chairMan, chairWoman);
 
     scene.add(cafeGroup);
 
     // =========================================================================
-    // เกาะที่ 3 (X = 18.0): Mind-Palace Data Arena (ลานกราฟ 3D กลางเวหา)
+    // เกาะที่ 3 (X = 22.0): Mind-Palace Data Arena
     // =========================================================================
-    const ARENA_X = 18.0;
+    const ARENA_X = 22.0;
     const arenaGroup = new THREE.Group();
     arenaGroup.position.set(ARENA_X, 0, 0);
 
@@ -351,19 +400,20 @@ const StudioEnvironment = (() => {
     arenaGroup.add(arenaBase, arenaTop, ringGold);
     scene.add(arenaGroup);
 
-    // ละอองดาวระยิบระยับในท้องฟ้ารอบเกาะทั้ง 3 แห่ง
+    // ละอองดาวบนท้องฟ้า
     const starGeo = new THREE.BufferGeometry();
     const starPos = [];
-    for (let i = 0; i < 220; i++) {
-      starPos.push((Math.random() - 0.2) * 34, Math.random() * 12 - 2, (Math.random() - 0.5) * 20 - 4);
+    for (let i = 0; i < 240; i++) {
+      starPos.push((Math.random() - 0.15) * 38, Math.random() * 12 - 1, (Math.random() - 0.5) * 20 - 4);
     }
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff3c4, size: 0.08 }));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff3c4, size: 0.085 }));
     scene.add(stars);
 
     function setDarkMode(isDark) {
+      sunBeam.visible = !isDark;
       deskBulb.intensity = isDark ? 0.25 : 1.4;
-      cafeWarmLight.intensity = isDark ? 0.15 : 1.35;
+      cafeWarmLight.intensity = isDark ? 0.15 : 1.45;
     }
 
     return { CAFE_X, ARENA_X, setDarkMode };
