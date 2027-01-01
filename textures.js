@@ -1,4 +1,4 @@
-// textures.js - Procedural PBR & Toon Textures
+// textures.js - Hand-Crafted Isometric Diorama Textures
 const StudioTextures = (() => {
   function makeCanvas(w, h) {
     const c = document.createElement('canvas');
@@ -7,122 +7,149 @@ const StudioTextures = (() => {
     return [c, c.getContext('2d')];
   }
 
-  // 1. ลายเสี้ยนไม้สำหรับโต๊ะสืบสวนและเก้าอี้
-  function createWoodTexture() {
+  // 1. พื้นไม้กระดานเรียงแผ่นมีเส้นหมึกดำ
+  function createPlankWoodTexture() {
     const [c, ctx] = makeCanvas(512, 512);
-    ctx.fillStyle = '#9c6644';
+    ctx.fillStyle = '#b07d4f';
     ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(65, 38, 20, 0.14)' : 'rgba(220, 175, 130, 0.1)';
-      ctx.fillRect(0, i * 6, 512, 2 + (i % 3));
-    }
-    // เส้นรอยต่อแผ่นไม้
-    ctx.fillStyle = 'rgba(45, 25, 12, 0.35)';
-    ctx.fillRect(0, 170, 512, 3);
-    ctx.fillRect(0, 340, 512, 3);
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    return tex;
-  }
 
-  // 2. ลายผ้าถักละเอียดสำหรับเสื้อผ้า
-  function createFabricTexture(baseHex, lineHex) {
-    const [c, ctx] = makeCanvas(256, 256);
-    ctx.fillStyle = baseHex;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = lineHex;
-    ctx.lineWidth = 1;
-    for (let x = 0; x < 256; x += 6) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
-    }
-    for (let y = 0; y < 256; y += 6) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 3);
-    return tex;
-  }
+    const rows = 8;
+    const rowH = 512 / rows;
+    for (let r = 0; r < rows; r++) {
+      const y = r * rowH;
+      // สลับเฉดสีแผ่นไม้แต่ละแถว
+      ctx.fillStyle = r % 2 === 0 ? 'rgba(255, 230, 195, 0.08)' : 'rgba(60, 35, 15, 0.08)';
+      ctx.fillRect(0, y, 512, rowH);
 
-  // 3. พื้นผิวผนังสีครีมอบอุ่นสไตล์สตูดิโอ
-  function createWallTexture() {
-    const [c, ctx] = makeCanvas(512, 512);
-    ctx.fillStyle = '#efe6d5';
-    ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 2500; i++) {
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(180,165,140,0.08)' : 'rgba(255,255,255,0.15)';
-      ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    return tex;
-  }
-
-  // 4. หน้าจอคอมพิวเตอร์ 3D (อัปเดตภาพตามฉากได้สดๆ)
-  function createMonitorScreen() {
-    const [c, ctx] = makeCanvas(512, 320);
-    const tex = new THREE.CanvasTexture(c);
-
-    function updateScreen(mode) {
-      // พื้นหลังจอ
-      ctx.fillStyle = mode === 'danger' ? '#1a0b10' : '#18202c';
-      ctx.fillRect(0, 0, 512, 320);
-
-      // แถบหัวหน้าต่างสไตล์เอกสารคดี
-      ctx.fillStyle = mode === 'danger' ? '#d92638' : '#E5A93C';
-      ctx.fillRect(0, 0, 512, 34);
-      ctx.fillStyle = '#141920';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('CASE #C01 // RESEARCH DATABASE', 16, 23);
-
-      ctx.fillStyle = '#f8fafc';
-      if (mode === 'journal') {
-        ctx.font = 'bold 22px sans-serif';
-        ctx.fillText('Journal of Research in Personality', 24, 82);
-        ctx.fillStyle = '#E5A93C';
-        ctx.fillRect(24, 96, 360, 5);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '18px sans-serif';
-        ctx.fillText('• Speed Dating Study (3 Mins / Round)', 24, 145);
-        ctx.fillText('• Sample: 129 University Students', 24, 182);
-        ctx.fillText('• Total Interactions: 561 Dates', 24, 219);
-        ctx.fillStyle = '#FFD24C';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillText('STATUS: SECOND-DATE SELECTION HIGH', 24, 272);
-      } else if (mode === 'stats') {
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillText('SECOND DATE REQUEST RATE (%)', 24, 72);
-        // วาดกราฟแท่งบนจอคอม
-        ctx.fillStyle = '#64748b'; ctx.fillRect(60, 210, 80, 70);
-        ctx.fillStyle = '#E5A93C'; ctx.fillRect(210, 140, 80, 140);
-        ctx.fillStyle = '#ff4757'; ctx.fillRect(360, 115, 80, 165);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif';
-        ctx.fillText('Normal', 68, 302);
-        ctx.fillText('+25%', 225, 130);
-        ctx.fillText('Psycho', 218, 302);
-        ctx.fillText('+28%', 375, 105);
-        ctx.fillText('Sadist', 372, 302);
-      } else if (mode === 'danger') {
-        ctx.fillStyle = '#ff4757';
-        ctx.font = 'bold 28px sans-serif';
-        ctx.fillText('WARNING: PERSONALITY ILLUSION', 24, 110);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '20px sans-serif';
-        ctx.fillText('First 3 Mins = Superficial Charm', 24, 165);
-        ctx.fillText('Hidden Trait = Lack of Empathy', 24, 205);
-      } else {
-        ctx.font = 'bold 24px sans-serif';
-        ctx.fillText('@tohsueb.clue', 24, 130);
-        ctx.fillStyle = '#E5A93C';
-        ctx.font = '18px sans-serif';
-        ctx.fillText('Human Psychology & Behavioral Investigation', 24, 170);
+      // เสี้ยนไม้บางๆ
+      ctx.strokeStyle = 'rgba(55, 30, 12, 0.16)';
+      ctx.lineWidth = 2;
+      for (let s = 0; s < 4; s++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 12 + s * 14);
+        ctx.lineTo(512, y + 12 + s * 14);
+        ctx.stroke();
       }
-      tex.needsUpdate = true;
+
+      // เส้นร่องแผ่นไม้สีหมึกเข้ม
+      ctx.fillStyle = '#2b1d12';
+      ctx.fillRect(0, y, 512, 3);
+
+      // รอยต่อแนวตั้งสลับฟันปลา
+      const jointX = ((r * 170) + 90) % 512;
+      ctx.fillRect(jointX, y, 3, rowH);
     }
 
-    updateScreen('journal');
-    return { tex, updateScreen };
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
   }
 
-  return { createWoodTexture, createFabricTexture, createWallTexture, createMonitorScreen };
+  // 2. ผนังปูนสีครีมอบอุ่นมีแสงเงาไล่ระดับ
+  function createWarmWallTexture() {
+    const [c, ctx] = makeCanvas(512, 512);
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#efe5d4');
+    grad.addColorStop(1, '#dfd1bc');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // เม็ดกระดาษ/ปูนละเอียด
+    for (let i = 0; i < 3000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(130, 110, 85, 0.06)' : 'rgba(255, 255, 255, 0.12)';
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    return tex;
+  }
+
+  // 3. บอร์ดไม้ก๊อกพร้อมโพสต์อิทและด้ายแดงโยงเบาะแส
+  function createCorkBoardTexture() {
+    const [c, ctx] = makeCanvas(512, 320);
+    ctx.fillStyle = '#c89258';
+    ctx.fillRect(0, 0, 512, 320);
+
+    // จุดลายไม้ก๊อก
+    for (let i = 0; i < 1200; i++) {
+      ctx.fillStyle = 'rgba(80, 45, 15, 0.12)';
+      ctx.fillRect(Math.random() * 512, Math.random() * 320, 3, 3);
+    }
+
+    const notes = [
+      { x: 55,  y: 45,  w: 85, h: 95, col: '#fef08a', rot: -0.06 },
+      { x: 205, y: 38,  w: 90, h: 90, col: '#ffffff', rot: 0.04 },
+      { x: 355, y: 50,  w: 85, h: 95, col: '#fecdd3', rot: -0.05 },
+      { x: 85,  y: 175, w: 90, h: 85, col: '#ffffff', rot: 0.07 },
+      { x: 235, y: 170, w: 85, h: 90, col: '#fef08a', rot: -0.04 },
+      { x: 365, y: 180, w: 85, h: 85, col: '#ffffff', rot: 0.05 }
+    ];
+
+    // วาดกระดาษโพสต์อิท
+    notes.forEach(n => {
+      ctx.save();
+      ctx.translate(n.x + n.w / 2, n.y + n.h / 2);
+      ctx.rotate(n.rot);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(-n.w / 2 + 4, -n.h / 2 + 5, n.w, n.h);
+      ctx.fillStyle = n.col;
+      ctx.strokeStyle = '#1e1b18';
+      ctx.lineWidth = 3;
+      ctx.fillRect(-n.w / 2, -n.h / 2, n.w, n.h);
+      ctx.strokeRect(-n.w / 2, -n.h / 2, n.w, n.h);
+
+      // เส้นข้อความจำลองบนกระดาษ
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(-n.w / 2 + 12, -n.h / 2 + 22, n.w - 24, 4);
+      ctx.fillRect(-n.w / 2 + 12, -n.h / 2 + 34, n.w - 34, 4);
+      ctx.fillRect(-n.w / 2 + 12, -n.h / 2 + 46, n.w - 28, 4);
+      ctx.restore();
+    });
+
+    // โยงด้ายแดงเชื่อมเบาะแส
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(98, 60);
+    ctx.lineTo(250, 55);
+    ctx.lineTo(395, 200);
+    ctx.moveTo(250, 55);
+    ctx.lineTo(130, 195);
+    ctx.lineTo(275, 190);
+    ctx.lineTo(395, 70);
+    ctx.stroke();
+
+    // หมุดปักสีแดง
+    [[98, 60], [250, 55], [395, 70], [130, 195], [275, 190], [395, 200]].forEach(([px, py]) => {
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#1e1b18';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  // 4. แผ่นเอกสารงานวิจัยบนโต๊ะ
+  function createPaperTexture() {
+    const [c, ctx] = makeCanvas(256, 320);
+    ctx.fillStyle = '#fffdf7';
+    ctx.fillRect(0, 0, 256, 320);
+    ctx.strokeStyle = '#1e1b18';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, 250, 314);
+
+    ctx.fillStyle = '#E5A93C';
+    ctx.fillRect(24, 28, 130, 16);
+    ctx.fillStyle = '#475569';
+    for (let y = 64; y < 270; y += 22) {
+      ctx.fillRect(24, y, 200 - (y % 40), 7);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  return { createPlankWoodTexture, createWarmWallTexture, createCorkBoardTexture, createPaperTexture };
 })();
