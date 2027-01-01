@@ -1,215 +1,382 @@
-// character.js - Stylized 3D Toon Character with Outlines, Brows, Articulated Arms & Mitten Hands
+// character.js - 2.5D Hand-Drawn Ink & Cel-Shaded Character Sprite in 3D Space
 const StudioCharacter = (() => {
-  // ฟังก์ชันเพิ่มเส้นขอบสีดำ (Toon Outline) รอบชิ้นส่วน 3D
-  function addOutline(mesh, thickness = 1.045, color = 0x16181d) {
-    const outlineMat = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
-    const outlineMesh = new THREE.Mesh(mesh.geometry, outlineMat);
-    outlineMesh.scale.multiplyScalar(thickness);
-    mesh.add(outlineMesh);
-    return mesh;
-  }
-
   function create(options = {}) {
-    const root = new THREE.Group();
+    const isDetective = !!options.isDetective;
+    const isFemale = !!options.isFemale;
+    const shirtColor = options.shirtColor || '#f8fafc';
+    const shadowColor = options.shadowColor || '#cbd5e1';
 
-    const skinMat = new THREE.MeshToonMaterial({ color: 0xfad7bd });
-    const hairMat = new THREE.MeshToonMaterial({ color: 0x1c2026 });
-    const shirtTex = StudioTextures.createFabricTexture(
-      options.shirtColor || '#ffffff',
-      options.shirtLine || 'rgba(0,0,0,0.06)'
-    );
-    const shirtMat = new THREE.MeshToonMaterial({ map: shirtTex });
-    const darkMat = new THREE.MeshToonMaterial({ color: 0x181b20 });
-    const mustardMat = new THREE.MeshToonMaterial({ color: 0xE5A93C });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xf5b942, metalness: 0.85, roughness: 0.25 });
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 1024;
+    const ctx = canvas.getContext('2d');
 
-    // 1. ลำตัวทรงป้อมน่ารัก (มีเส้นขอบดำ)
-    const torsoGeo = new THREE.CylinderGeometry(0.28, 0.36, 0.92, 24);
-    const torso = addOutline(new THREE.Mesh(torsoGeo, shirtMat), 1.04);
-    torso.position.y = 1.08;
-    torso.castShadow = true;
-    root.add(torso);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.anisotropy = 8;
 
-    // ปกเสื้อเชิ้ต + เนกไทดำ (เฉพาะตัวละครนักสืบเอกลักษณ์ของนาย)
-    if (options.isDetective) {
-      const collarL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.16, 4), shirtMat);
-      collarL.position.set(-0.08, 1.5, 0.26);
-      collarL.rotation.set(0.3, 0, 0.5);
-      const collarR = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.16, 4), shirtMat);
-      collarR.position.set(0.08, 1.5, 0.26);
-      collarR.rotation.set(0.3, 0, -0.5);
+    let currentMood = 'neutral';
+    let currentMouth = 0; // 0 = closed, 1 = mid, 2 = open
+    let isBlinking = false;
 
-      const tie = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.46, 0.04), darkMat), 1.08);
-      tie.position.set(0, 1.24, 0.32);
-      root.add(collarL, collarR, tie);
-    }
+    function drawCharacter() {
+      ctx.clearRect(0, 0, 1024, 1024);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
 
-    // 2. หัวกลมสไตไลซ์ + เส้นขอบดำ + ทรงผมมีมิติ
-    const headGroup = new THREE.Group();
-    headGroup.position.y = 1.96;
+      // เงาวงรีใต้เท้าบนพื้น
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(512, 955, 135, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-    const head = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.44, 32, 32), skinMat), 1.035);
-    head.castShadow = true;
-    headGroup.add(head);
+      // 1. ขาก้างปลาหมึกดำ + รองเท้า
+      ctx.strokeStyle = '#14171d';
+      ctx.lineWidth = 22;
+      // ขาซ้าย
+      ctx.beginPath();
+      ctx.moveTo(465, 760);
+      ctx.lineTo(455, 935);
+      ctx.stroke();
+      // ขาขวา
+      ctx.beginPath();
+      ctx.moveTo(559, 760);
+      ctx.lineTo(569, 935);
+      ctx.stroke();
 
-    // ทรงผม (มีช่อผมด้านหน้า ไม่เป็นหมวกกันน็อก)
-    const hairMain = addOutline(
-      new THREE.Mesh(new THREE.SphereGeometry(0.455, 28, 28, 0, Math.PI * 2, 0, Math.PI * 0.54), hairMat),
-      1.03
-    );
-    hairMain.rotation.x = -0.25;
-    headGroup.add(hairMain);
+      // รองเท้าการ์ตูน
+      ctx.fillStyle = '#14171d';
+      ctx.beginPath();
+      ctx.ellipse(438, 940, 42, 20, -0.08, 0, Math.PI * 2);
+      ctx.ellipse(586, 940, 42, 20, 0.08, 0, Math.PI * 2);
+      ctx.fill();
 
-    if (options.isDetective) {
-      // ช่อผมแสกกลาง + ปอยผมชี้ด้านบน
-      const bangL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), hairMat);
-      bangL.scale.set(1.2, 0.65, 0.7);
-      bangL.position.set(-0.16, 0.25, 0.36);
-      bangL.rotation.z = 0.35;
-
-      const bangR = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), hairMat);
-      bangR.scale.set(1.2, 0.65, 0.7);
-      bangR.position.set(0.16, 0.25, 0.36);
-      bangR.rotation.z = -0.35;
-
-      const ahoge = addOutline(new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 10), hairMat), 1.08);
-      ahoge.position.set(0.03, 0.5, -0.02);
-      ahoge.rotation.z = -0.35;
-      headGroup.add(bangL, bangR, ahoge);
-    } else if (options.isFemale) {
-      const ponytail = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), hairMat), 1.05);
-      ponytail.scale.set(0.8, 1.3, 0.8);
-      ponytail.position.set(0, 0.12, -0.45);
-      headGroup.add(ponytail);
-    }
-
-    // 3. ดวงตา + เปลือกตากะพริบ + คิ้วแสดงอารมณ์
-    const eyeGeo = new THREE.SphereGeometry(0.045, 14, 14);
-    const eyeL = new THREE.Mesh(eyeGeo, darkMat);
-    eyeL.position.set(-0.15, 0.02, 0.41);
-    const eyeR = new THREE.Mesh(eyeGeo, darkMat);
-    eyeR.position.set(0.15, 0.02, 0.41);
-
-    // เปลือกตา (ใช้กะพริบตา)
-    const lidGeo = new THREE.SphereGeometry(0.052, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.5);
-    const lidL = new THREE.Mesh(lidGeo, skinMat);
-    lidL.position.copy(eyeL.position);
-    lidL.scale.y = 0.01;
-    const lidR = new THREE.Mesh(lidGeo, skinMat);
-    lidR.position.copy(eyeR.position);
-    lidR.scale.y = 0.01;
-
-    // คิ้ว 3D
-    const browGeo = new THREE.BoxGeometry(0.12, 0.026, 0.03);
-    const browL = new THREE.Mesh(browGeo, darkMat);
-    browL.position.set(-0.15, 0.12, 0.42);
-    const browR = new THREE.Mesh(browGeo, darkMat);
-    browR.position.set(0.15, 0.12, 0.42);
-
-    // ปาก 3D
-    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 14), darkMat);
-    mouth.scale.set(1.25, 0.35, 0.5);
-    mouth.position.set(0, -0.14, 0.41);
-
-    headGroup.add(eyeL, eyeR, lidL, lidR, browL, browR, mouth);
-    root.add(headGroup);
-
-    // 4. แขนงอข้อศอกได้ + มือก้อนกลม (Mitten Hands แบบต้นแบบ)
-    function makeArm(side) {
-      const shoulder = new THREE.Group();
-      shoulder.position.set(side * 0.36, 1.45, 0);
-
-      const upperArm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 12), darkMat), 1.15);
-      upperArm.position.y = -0.18;
-      shoulder.add(upperArm);
-
-      const elbow = new THREE.Group();
-      elbow.position.y = -0.36;
-      const foreArm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.34, 12), darkMat), 1.15);
-      foreArm.position.y = -0.17;
-      elbow.add(foreArm);
-
-      // มือก้อนกลมสีเนื้อมีเส้นขอบดำ
-      const hand = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 16), skinMat), 1.08);
-      hand.position.y = -0.36;
-      elbow.add(hand);
-
-      shoulder.add(elbow);
-      return { shoulder, elbow, hand };
-    }
-
-    const leftArm = makeArm(-1);
-    const rightArm = makeArm(1);
-    root.add(leftArm.shoulder, rightArm.shoulder);
-
-    // พร็อพประจำตัวนักสืบ: สมุดมัสตาร์ดสันห่วง + แว่นขยายเลนส์ใส
-    if (options.isDetective) {
-      const bookGroup = new THREE.Group();
-      const bookBody = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.045), mustardMat), 1.04);
-      bookGroup.add(bookBody);
-      // สันห่วงสมุด
-      for (let r = -0.15; r <= 0.15; r += 0.075) {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.006, 6, 12), darkMat);
-        ring.position.set(-0.16, r, 0);
-        bookGroup.add(ring);
+      // ผมยาวด้านหลัง (กรณีตัวละครหญิง)
+      if (isFemale) {
+        ctx.fillStyle = '#1c2026';
+        ctx.strokeStyle = '#14171d';
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.roundRect(330, 260, 364, 330, 120);
+        ctx.fill();
+        ctx.stroke();
       }
-      bookGroup.position.set(0.05, -0.36, 0.14);
-      bookGroup.rotation.set(-0.4, 0.2, 0);
-      leftArm.elbow.add(bookGroup);
 
-      // แว่นขยายขอบทองเหลือง + เลนส์กระจกใส
-      const magGroup = new THREE.Group();
-      const rim = addOutline(new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.022, 12, 28), brassMat), 1.06);
-      rim.position.y = 0.18;
-      const lensMat = new THREE.MeshPhysicalMaterial({
-        color: 0xdff9fb, transparent: true, opacity: 0.35, roughness: 0.1
-      });
-      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24), lensMat);
-      lens.position.y = 0.18;
-      const handle = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.18, 10), darkMat), 1.1);
-      magGroup.add(rim, lens, handle);
-      magGroup.position.set(0, -0.36, 0.12);
-      magGroup.rotation.x = 0.5;
-      rightArm.elbow.add(magGroup);
-    }
+      // 2. ลำตัวและเสื้อผ้า (มีแรเงาด้านข้างแบบ Cel-Shading)
+      ctx.beginPath();
+      ctx.moveTo(415, 535);
+      ctx.lineTo(609, 535);
+      ctx.lineTo(638, 770);
+      ctx.quadraticCurveTo(512, 792, 386, 770);
+      ctx.closePath();
+      ctx.fillStyle = shirtColor;
+      ctx.fill();
 
-    // 5. ขาก้างปลา + รองเท้า
-    [-0.14, 0.14].forEach(xPos => {
-      const leg = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.65, 12), darkMat), 1.15);
-      leg.position.set(xPos, 0.34, 0);
-      const shoe = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), darkMat), 1.08);
-      shoe.scale.set(0.9, 0.55, 1.45);
-      shoe.position.set(xPos, 0.04, 0.04);
-      root.add(leg, shoe);
-    });
+      // แรเงาเสื้อฝั่งขวา (สร้างมิติ ไม่แบน)
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = shadowColor;
+      ctx.fillRect(545, 520, 120, 280);
+      ctx.restore();
 
-    // ฟังก์ชันตั้งค่าอารมณ์สีหน้า ('neutral', 'analyze', 'shock', 'happy')
-    function setMood(mood) {
-      if (mood === 'analyze') {
-        browL.rotation.z = -0.22; browR.rotation.z = 0.22;
-        browL.position.y = 0.105; browR.position.y = 0.105;
-      } else if (mood === 'shock') {
-        browL.rotation.z = 0.25; browR.rotation.z = -0.25;
-        browL.position.y = 0.15; browR.position.y = 0.15;
-      } else if (mood === 'happy') {
-        browL.rotation.z = 0.12; browR.rotation.z = -0.12;
-        browL.position.y = 0.135; browR.position.y = 0.135;
+      // เส้นขอบหมึกดำรอบเสื้อ
+      ctx.strokeStyle = '#14171d';
+      ctx.lineWidth = 18;
+      ctx.stroke();
+
+      // ดีเทลปกเสื้อ + เนกไทดำ (เอกลักษณ์นักสืบ)
+      if (isDetective) {
+        // ปกเสื้อเชิ้ต
+        ctx.fillStyle = '#ffffff';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(455, 535); ctx.lineTo(512, 585); ctx.lineTo(475, 610); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(569, 535); ctx.lineTo(512, 585); ctx.lineTo(549, 610); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // เนกไทสีดำ
+        ctx.fillStyle = '#181b20';
+        ctx.beginPath();
+        ctx.moveTo(498, 578);
+        ctx.lineTo(526, 578);
+        ctx.lineTo(536, 715);
+        ctx.lineTo(512, 742);
+        ctx.lineTo(488, 715);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // เงาใต้คางตกกระทบบนปกเสื้อ
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(512, 550, 95, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. หัวการ์ตูนลายเส้นหมึกดำ + แรเงาแก้มและขอบหน้า
+      ctx.beginPath();
+      ctx.arc(512, 365, 185, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbd8be';
+      ctx.fill();
+
+      // แรเงาใบหน้าฝั่งขวา + บลัชแก้มบางๆ
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = '#eab896';
+      ctx.beginPath();
+      ctx.arc(475, 355, 195, -0.45, 0.65);
+      ctx.lineTo(720, 560);
+      ctx.lineTo(720, 150);
+      ctx.closePath();
+      ctx.fill();
+
+      // แก้มอมชมพูจางๆ
+      ctx.fillStyle = 'rgba(244, 114, 114, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(415, 425, 28, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(609, 425, 28, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // เส้นขอบหมึกดำรอบหัว
+      ctx.strokeStyle = '#14171d';
+      ctx.lineWidth = 20;
+      ctx.beginPath();
+      ctx.arc(512, 365, 185, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 4. ทรงผมลายเส้นวาดมือ (มีช่อผมและไฮไลต์เส้นผม)
+      ctx.fillStyle = '#1c2026';
+      ctx.strokeStyle = '#14171d';
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(512, 358, 188, Math.PI * 1.03, Math.PI * 1.97);
+      if (isDetective) {
+        // แสกกลาง + ปอยผมด้านหน้า
+        ctx.lineTo(635, 315);
+        ctx.quadraticCurveTo(565, 285, 518, 325);
+        ctx.quadraticCurveTo(465, 280, 385, 315);
       } else {
-        browL.rotation.z = 0; browR.rotation.z = 0;
-        browL.position.y = 0.12; browR.position.y = 0.12;
+        ctx.quadraticCurveTo(512, 275, 325, 345);
       }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // ปอยผมชี้ด้านบน (เอกลักษณ์นักสืบ)
+      if (isDetective) {
+        ctx.beginPath();
+        ctx.moveTo(505, 174);
+        ctx.quadraticCurveTo(525, 115, 565, 128);
+        ctx.quadraticCurveTo(535, 150, 532, 176);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // เส้นไฮไลต์เงาผม
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(512, 355, 145, Math.PI * 1.22, Math.PI * 1.48);
+      ctx.stroke();
+
+      // 5. ดวงตา คิ้ว และปาก (คมชัดเห็นรายละเอียดอารมณ์)
+      ctx.strokeStyle = '#14171d';
+      ctx.fillStyle = '#14171d';
+
+      // วาดคิ้วตามอารมณ์
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      if (currentMood === 'analyze') {
+        ctx.moveTo(415, 345); ctx.lineTo(475, 362); // คิ้วซ้ายขมวดลง
+        ctx.moveTo(609, 345); ctx.lineTo(549, 362); // คิ้วขวาขมวดลง
+      } else if (currentMood === 'shock') {
+        ctx.moveTo(415, 332); ctx.quadraticCurveTo(445, 312, 475, 332);
+        ctx.moveTo(549, 332); ctx.quadraticCurveTo(579, 312, 609, 332);
+      } else if (currentMood === 'happy') {
+        ctx.moveTo(415, 340); ctx.quadraticCurveTo(445, 325, 475, 340);
+        ctx.moveTo(549, 340); ctx.quadraticCurveTo(579, 325, 609, 340);
+      } else {
+        ctx.moveTo(418, 348); ctx.lineTo(472, 345);
+        ctx.moveTo(552, 345); ctx.lineTo(606, 348);
+      }
+      ctx.stroke();
+
+      // วาดดวงตา (มีแววตาขาว + กะพริบตา + ตาหยีตอนยิ้ม)
+      if (isBlinking) {
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(422, 392); ctx.lineTo(472, 392);
+        ctx.moveTo(552, 392); ctx.lineTo(602, 392);
+        ctx.stroke();
+      } else if (currentMood === 'happy') {
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.arc(447, 398, 22, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(577, 398, 22, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+      } else {
+        const eyeR = currentMood === 'shock' ? 23 : 19;
+        ctx.beginPath();
+        ctx.arc(447, 392, eyeR, 0, Math.PI * 2);
+        ctx.arc(577, 392, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // แววตาสีขาว
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(441, 385, 6, 0, Math.PI * 2);
+        ctx.arc(571, 385, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // วาดปากตามเสียงพูดและอารมณ์
+      ctx.fillStyle = '#14171d';
+      ctx.strokeStyle = '#14171d';
+      ctx.lineWidth = 12;
+      if (currentMouth === 0) {
+        ctx.beginPath();
+        if (currentMood === 'happy') {
+          ctx.arc(512, 452, 28, 0.15 * Math.PI, 0.85 * Math.PI);
+        } else if (currentMood === 'analyze') {
+          ctx.moveTo(486, 468); ctx.quadraticCurveTo(512, 460, 538, 470);
+        } else {
+          ctx.moveTo(488, 465); ctx.lineTo(536, 465);
+        }
+        ctx.stroke();
+      } else if (currentMouth === 1) {
+        ctx.beginPath();
+        ctx.ellipse(512, 468, 22, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(512, 472, 26, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // ลิ้นสีแดงด้านใน
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.ellipse(512, 484, 15, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 6. แขนก้างปลา มือก้อนกลม และพร็อพประจำตัวนักสืบ
+      ctx.strokeStyle = '#14171d';
+      ctx.lineWidth = 18;
+      // แขนซ้ายถือสมุดมัสตาร์ด
+      ctx.beginPath();
+      ctx.moveTo(402, 585);
+      ctx.quadraticCurveTo(340, 650, 385, 700);
+      ctx.stroke();
+
+      // แขนขวาถือแว่นขยาย (ยกขึ้นเวลาวิเคราะห์)
+      const magLift = (currentMood === 'analyze') ? -85 : 0;
+      ctx.beginPath();
+      ctx.moveTo(622, 585);
+      ctx.quadraticCurveTo(685, 645 + magLift * 0.5, 645, 695 + magLift);
+      ctx.stroke();
+
+      if (isDetective) {
+        // สมุดโน้ตสีเหลืองมัสตาร์ดสันห่วง
+        ctx.save();
+        ctx.translate(365, 685);
+        ctx.rotate(-0.18);
+        ctx.fillStyle = '#E5A93C';
+        ctx.strokeStyle = '#14171d';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.roundRect(-55, -70, 110, 140, 12);
+        ctx.fill();
+        ctx.stroke();
+        // เส้นสันห่วง
+        for (let y = -45; y <= 45; y += 22) {
+          ctx.beginPath();
+          ctx.moveTo(-65, y); ctx.lineTo(-45, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // แว่นขยายขอบทองเหลืองเลนส์ใส
+        ctx.save();
+        ctx.translate(655, 675 + magLift);
+        ctx.rotate(0.35);
+        // ด้ามจับ
+        ctx.strokeStyle = '#14171d';
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(0, 15); ctx.lineTo(0, 85);
+        ctx.stroke();
+        // เลนส์ใส + ขอบทอง
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(0, -35, 48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // เส้นขอบหมึกดำรอบแว่น
+        ctx.strokeStyle = '#14171d';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, -35, 55, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // มือก้อนกลม (Mitten Hands) ทับบนด้ามจับ
+      ctx.fillStyle = '#fbd8be';
+      ctx.strokeStyle = '#14171d';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(388, 702, 26, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(645, 695 + magLift, 26, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.restore();
+      texture.needsUpdate = true;
     }
 
-    // อัปเดตกะพริบตาอัตโนมัติ
-    function updateBlink(t) {
-      const cycle = t % 3.6;
-      const blink = (cycle > 3.45) ? Math.sin(((cycle - 3.45) / 0.15) * Math.PI) : 0.01;
-      lidL.scale.y = Math.max(0.01, blink);
-      lidR.scale.y = Math.max(0.01, blink);
+    drawCharacter();
+
+    // สร้างแผ่นเพลต 2.5D ตั้งในโลก 3D (รับเงาและหันหน้าเข้าหากล้อง)
+    const planeGeo = new THREE.PlaneGeometry(2.5, 2.5);
+    const planeMat = new THREE.MeshStandardMaterial({
+      map: texture,
+      transparent: true,
+      alphaTest: 0.1,
+      roughness: 0.85,
+      metalness: 0.0
+    });
+    const mesh = new THREE.Mesh(planeGeo, planeMat);
+    mesh.position.y = 1.25;
+    mesh.castShadow = true;
+
+    function update(t, voiceLevel = 0, mood = 'neutral') {
+      const targetMouth = voiceLevel > 0.45 ? 2 : (voiceLevel > 0.15 ? 1 : 0);
+      const cycle = t % 3.4;
+      const targetBlink = (cycle > 3.25);
+
+      if (targetMood !== currentMood || targetMouth !== currentMouth || targetBlink !== isBlinking) {
+        currentMood = mood;
+        currentMouth = targetMouth;
+        isBlinking = targetBlink;
+        drawCharacter();
+      }
+
+      // ขยับเด้งดึ๋งนุ่มนวลแบบแอนิเมชัน 2.5D
+      mesh.position.y = 1.25 + Math.abs(Math.sin(t * 4.5)) * 0.035;
+      mesh.rotation.z = Math.sin(t * 2.2) * 0.03;
     }
 
-    return { root, headGroup, mouth, leftArm, rightArm, setMood, updateBlink };
+    return { mesh, update };
   }
 
-  return { create, addOutline };
+  return { create };
 })();
