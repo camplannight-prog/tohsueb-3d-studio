@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v37)</title>
+  <title>โต๊ะสืบเบาะแส C01 - Smooth 30fps Export (v38)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -242,7 +242,7 @@
   <div id="kinetic-banner">CASE #C01</div>
   <div id="date-clock">⏱️ DATE 03:00</div>
   <div id="timer-pill" onclick="resetShow()">00.0s / 59.5s ↻</div>
-  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลัง Export MP4 (59.5s)... กดเพื่อหยุด</div>
+  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลัง Export 30fps ลื่นๆ... กดเพื่อหยุด</div>
 
   <div id="hud-overlay">
     <div>
@@ -261,14 +261,14 @@
 
   <div id="controls">
     <h2>🎬 โต๊ะสืบเบาะแส Export Studio</h2>
-    <p>Export วิดีโอ <b>720p (59.5 วินาทีเต็ม)</b> แล้วนำไฟล์ไปวางทับเสียงพากย์ใน CapCut / VN ได้เลยครับ!</p>
+    <p>Export วิดีโอ <b>30fps ลื่นๆ (59.5 วินาทีเต็ม)</b> แล้วนำไฟล์ไปวางทับเสียงพากย์ใน CapCut / VN ได้เลยครับ!</p>
     <div class="toggle-row">
       <label><input type="checkbox" id="chk-sub" checked> 💬 ติดซับในคลิป</label>
       <label><input type="checkbox" id="chk-bgm"> 🎵 ดนตรี BGM</label>
       <label><input type="checkbox" id="chk-sfx" checked> 🔔 เสียง SFX</label>
     </div>
     <input type="file" id="audio-input" accept="audio/*" style="display:none" />
-    <button class="btn export" onclick="exportVideoWithoutVoice()">🎬 Export วิดีโอ MP4 ทันที (59.5s เป๊ะ)</button>
+    <button class="btn export" onclick="exportVideoWithoutVoice()">🎬 Export วิดีโอ MP4 ลื่นๆ (59.5s)</button>
     <button class="btn record" onclick="triggerAudioSelect(true)">🔴 เลือกไฟล์เสียง + Export MP4 พร้อมเสียง</button>
     <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ดูพรีวิวอย่างเดียว (ยังไม่ Export)</button>
   </div>
@@ -282,9 +282,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=37"></script>
-<script src="character.js?v=37"></script>
-<script src="environment.js?v=37"></script>
+<script src="textures.js?v=38"></script>
+<script src="character.js?v=38"></script>
+<script src="environment.js?v=38"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -296,10 +296,13 @@
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
 
+  // ขนาด 540x960 (9:16 HD) ลดภาระ CPU เกือบ 2 เท่า ทำให้ iPad อัดได้ 30fps เต็มไม่กระตุก!
+  const EX_W = 540;
+  const EX_H = 960;
   const exportCanvas = document.createElement('canvas');
-  exportCanvas.width = 720;
-  exportCanvas.height = 1280;
-  const exCtx = exportCanvas.getContext('2d');
+  exportCanvas.width = EX_W;
+  exportCanvas.height = EX_H;
+  const exCtx = exportCanvas.getContext('2d', { alpha: false });
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x212636);
@@ -450,7 +453,6 @@
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       masterDest = audioCtx.createMediaStreamDestination();
 
-      // ส่งคลื่นเสียงเงียบ (gain = 0) ต่อเนื่องเพื่อให้ MP4 ยึดเวลาตามนาฬิกาเสียง ไม่หดเหลือ 52s
       silentClockOsc = audioCtx.createOscillator();
       const silentGain = audioCtx.createGain();
       silentGain.gain.value = 0.00001;
@@ -521,7 +523,7 @@
     if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
   }
 
-  let isPlaying = false, demoMode = false, autoStopAtEnd = false, startTime = 0, stepStartTime = 0;
+  let isPlaying = false, demoMode = false, autoStopAtEnd = false, startTime = 0, lastFrameTime = 0, stepStartTime = 0;
   let shouldAutoRecord = false, mediaRecorder = null, recordedChunks = [];
   const TOTAL_DURATION = 59.5;
 
@@ -532,7 +534,6 @@
 
   function setExportQualityMode(isExporting) {
     if (isExporting) {
-      // ปรับความเร็วเรนเดอร์ให้ iPad อัดทันทุกเฟรมโดยไม่หดเวลา
       renderer.setPixelRatio(1);
       renderer.shadowMap.enabled = false;
     } else {
@@ -548,8 +549,8 @@
       renderer.render(scene, camera);
       renderHUDToExportCanvas(timeline[0], 0, true);
 
-      // ล็อก 24fps เพื่อไม่ให้เฟรมตกบน iPadOS (ได้ 59.5 วินาทีตรงเป๊ะ)
-      const videoStream = exportCanvas.captureStream(24);
+      // 30fps ลงตัวกับจอ 60Hz/120Hz ทำให้ภาพสมูทไม่มีอาการเฟรมกระตุก
+      const videoStream = exportCanvas.captureStream(30);
       const tracks = [...videoStream.getVideoTracks()];
       if (masterDest && masterDest.stream) {
         tracks.push(...masterDest.stream.getAudioTracks());
@@ -561,7 +562,7 @@
         : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm');
 
       recordedChunks = [];
-      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 7500000 });
+      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 4500000 });
       mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = () => {
         setExportQualityMode(false);
@@ -596,6 +597,7 @@
     initAudioEngine();
     document.getElementById('controls').classList.add('hidden');
     startTime = performance.now();
+    lastFrameTime = startTime;
     isPlaying = true;
     demoMode = true;
     autoStopAtEnd = true;
@@ -639,6 +641,7 @@
     setExportQualityMode(false);
     document.getElementById('controls').classList.add('hidden');
     startTime = performance.now();
+    lastFrameTime = startTime;
     isPlaying = true;
     demoMode = true;
     autoStopAtEnd = false;
@@ -678,30 +681,30 @@
     ctx.restore();
   }
 
+  // วาด HUD บนแคนวาส 540x960 (สเกล 0.75 จาก 720x1280)
   function renderHUDToExportCanvas(currentStep, t, showKin) {
     exCtx.setTransform(1, 0, 0, 1, 0, 0);
-    exCtx.clearRect(0, 0, 720, 1280);
-    exCtx.drawImage(canvas, 0, 0, 720, 1280);
+    exCtx.drawImage(canvas, 0, 0, EX_W, EX_H);
 
     exCtx.save();
     exCtx.fillStyle = 'rgba(255, 252, 245, 0.96)';
     exCtx.beginPath();
-    if (exCtx.roundRect) exCtx.roundRect(44, 74, 632, 98, 20);
-    else exCtx.rect(44, 74, 632, 98);
+    if (exCtx.roundRect) exCtx.roundRect(33, 55, 474, 74, 15);
+    else exCtx.rect(33, 55, 474, 74);
     exCtx.fill();
     exCtx.fillStyle = '#E5A93C';
-    exCtx.fillRect(44, 74, 12, 98);
+    exCtx.fillRect(33, 55, 9, 74);
     exCtx.restore();
 
-    exCtx.font = '800 17px Prompt, sans-serif';
-    drawCenteredText(exCtx, currentStep.tag, 366, 110, 580, '#b87b14', null, 0);
+    exCtx.font = '800 13px Prompt, sans-serif';
+    drawCenteredText(exCtx, currentStep.tag, 274, 82, 435, '#b87b14', null, 0);
 
-    exCtx.font = '900 26px Prompt, sans-serif';
-    drawCenteredText(exCtx, currentStep.title, 366, 148, 580, '#1b222c', null, 0);
+    exCtx.font = '900 20px Prompt, sans-serif';
+    drawCenteredText(exCtx, currentStep.title, 274, 111, 435, '#1b222c', null, 0);
 
     if (showKin && currentStep.kin) {
-      exCtx.font = '900 46px Prompt, sans-serif';
-      drawCenteredText(exCtx, currentStep.kin, 360, 270, 620, '#FFD24C', '#14171d', 8);
+      exCtx.font = '900 35px Prompt, sans-serif';
+      drawCenteredText(exCtx, currentStep.kin, 270, 202, 465, '#FFD24C', '#14171d', 6);
     }
 
     if (currentStep.set === 'cafe') {
@@ -711,48 +714,48 @@
       exCtx.save();
       exCtx.fillStyle = 'rgba(220, 38, 38, 0.94)';
       exCtx.beginPath();
-      if (exCtx.roundRect) exCtx.roundRect(24, 20, 195, 42, 21);
-      else exCtx.rect(24, 20, 195, 42);
+      if (exCtx.roundRect) exCtx.roundRect(18, 15, 146, 32, 16);
+      else exCtx.rect(18, 15, 146, 32);
       exCtx.fill();
       exCtx.strokeStyle = '#ffffff';
-      exCtx.lineWidth = 3;
+      exCtx.lineWidth = 2.5;
       exCtx.stroke();
       exCtx.restore();
 
-      exCtx.font = '800 19px Prompt, sans-serif';
-      drawCenteredText(exCtx, '⏱️ DATE ' + mm + ':' + ss, 121, 48, 175, '#ffffff', null, 0);
+      exCtx.font = '800 14px Prompt, sans-serif';
+      drawCenteredText(exCtx, '⏱️ DATE ' + mm + ':' + ss, 91, 36, 132, '#ffffff', null, 0);
     }
 
     const badges = [
-      { show: t >= 10.2 && t < 17.2, text: '⏱️ Speed Dating รอบละ 3 นาที', y: 205 },
-      { show: t >= 13.5 && t < 17.2, text: '🎓 นักศึกษา 129 คน', y: 262 },
-      { show: t >= 15.2 && t < 17.2, text: '💌 รวมทั้งหมด 561 เดต', y: 319 }
+      { show: t >= 10.2 && t < 17.2, text: '⏱️ Speed Dating รอบละ 3 นาที', y: 154 },
+      { show: t >= 13.5 && t < 17.2, text: '🎓 นักศึกษา 129 คน', y: 196 },
+      { show: t >= 15.2 && t < 17.2, text: '💌 รวมทั้งหมด 561 เดต', y: 239 }
     ];
     badges.forEach(b => {
       if (!b.show) return;
       exCtx.save();
       exCtx.textAlign = 'left';
       exCtx.textBaseline = 'middle';
-      exCtx.font = '800 22px Prompt, sans-serif';
-      const w = exCtx.measureText(b.text).width + 44;
+      exCtx.font = '800 16.5px Prompt, sans-serif';
+      const w = exCtx.measureText(b.text).width + 32;
       exCtx.fillStyle = 'rgba(26, 32, 44, 0.94)';
       exCtx.beginPath();
-      if (exCtx.roundRect) exCtx.roundRect(36, b.y, w, 46, 14);
-      else exCtx.rect(36, b.y, w, 46);
+      if (exCtx.roundRect) exCtx.roundRect(27, b.y, w, 35, 10);
+      else exCtx.rect(27, b.y, w, 35);
       exCtx.fill();
       exCtx.strokeStyle = '#E5A93C';
-      exCtx.lineWidth = 3;
+      exCtx.lineWidth = 2.5;
       exCtx.stroke();
       exCtx.fillStyle = '#FFD24C';
-      exCtx.fillText(b.text, 58, b.y + 24);
+      exCtx.fillText(b.text, 43, b.y + 18);
       exCtx.restore();
     });
 
     if (document.getElementById('chk-sub').checked && currentStep.plainSub) {
-      exCtx.font = '900 28px Prompt, sans-serif';
+      exCtx.font = '900 21px Prompt, sans-serif';
       currentStep.plainSub.forEach((line, idx) => {
-        const yPos = 1125 + idx * 42;
-        drawCenteredText(exCtx, line, 360, yPos, 640, idx === 1 ? '#FFD24C' : '#ffffff', '#000000', 7);
+        const yPos = 844 + idx * 32;
+        drawCenteredText(exCtx, line, 270, yPos, 480, idx === 1 ? '#FFD24C' : '#ffffff', '#000000', 5.5);
       });
     }
   }
@@ -772,6 +775,10 @@
 
   function animate(now) {
     requestAnimationFrame(animate);
+
+    const dt = Math.min(0.1, Math.max(0.001, (now - (lastFrameTime || now)) / 1000));
+    lastFrameTime = now;
+    const smoothLerp = 1 - Math.exp(-4.8 * dt);
 
     let t = 0;
     if (isPlaying) {
@@ -890,17 +897,17 @@
     }
 
     if (sc === 3 && currentStep.action === 'walk') {
-      detective.mesh.position.lerp(new THREE.Vector3(0.05, 0.03, 0.45), 0.04);
-      detective.mesh.rotation.y += (0.2 - detective.mesh.rotation.y) * 0.06;
+      detective.mesh.position.lerp(new THREE.Vector3(0.05, 0.03, 0.45), smoothLerp * 0.6);
+      detective.mesh.rotation.y += (0.2 - detective.mesh.rotation.y) * smoothLerp;
     } else {
-      detective.mesh.position.lerp(new THREE.Vector3(0.35, 0.03, 0.25), 0.08);
-      detective.mesh.rotation.y += (Math.PI / 4 - detective.mesh.rotation.y) * 0.08;
+      detective.mesh.position.lerp(new THREE.Vector3(0.35, 0.03, 0.25), smoothLerp);
+      detective.mesh.rotation.y += (Math.PI / 4 - detective.mesh.rotation.y) * smoothLerp;
     }
 
     if (sc === 7) {
-      dateWoman.mesh.position.lerp(new THREE.Vector3(CAFE_X + 0.82, 0.03, 0.15), 0.08);
+      dateWoman.mesh.position.lerp(new THREE.Vector3(CAFE_X + 0.82, 0.03, 0.15), smoothLerp);
     } else {
-      dateWoman.mesh.position.lerp(new THREE.Vector3(CAFE_X + 0.62, 0.03, 0.15), 0.1);
+      dateWoman.mesh.position.lerp(new THREE.Vector3(CAFE_X + 0.62, 0.03, 0.15), smoothLerp);
     }
 
     detective.update(t, {
@@ -978,7 +985,7 @@
       camLook.set(0.1, 0.95, 0.1);
     }
 
-    camera.position.lerp(camPos, 0.075);
+    camera.position.lerp(camPos, smoothLerp);
     camera.lookAt(camLook);
 
     renderer.render(scene, camera);
