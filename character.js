@@ -1,6 +1,5 @@
 // character.js - 2.5D Hand-Drawn Ink & Cel-Shaded Character Sprite (iPad Safari Safe)
 const StudioCharacter = (() => {
-  // ฟังก์ชันวาดสี่เหลี่ยมมุมมนที่รองรับทุกเบราว์เซอร์ (แทน roundRect)
   function drawRoundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -347,7 +346,7 @@ const StudioCharacter = (() => {
       const cycle = t % 3.4;
       const targetBlink = (cycle > 3.25);
 
-      if (targetMood !== currentMood || targetMouth !== currentMouth || targetBlink !== isBlinking) {
+      if (mood !== currentMood || targetMouth !== currentMouth || targetBlink !== isBlinking) {
         currentMood = mood;
         currentMouth = targetMouth;
         isBlinking = targetBlink;
