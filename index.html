@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>โต๊ะสืบเบาะแส C01 - 3D Minimalist Animation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #11141a;
+      font-family: 'Prompt', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      color: #fff;
+    }
+
+    /* กรอบวิดีโอแนวตั้ง 9:16 สำหรับ TikTok / Shorts */
+    #stage-wrapper {
+      position: relative;
+      width: min(100vw, 420px);
+      height: min(100vh, 746px);
+      aspect-ratio: 9 / 16;
+      background: #1e2530;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    }
+
+    canvas#three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* เลเยอร์ข้อความ 2D เด้งสไตล์สารคดี + ซับไตเติล */
+    #hud-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 48px 20px 72px 20px;
+    }
+
+    #top-card {
+      align-self: center;
+      background: rgba(255, 252, 245, 0.96);
+      color: #1b222c;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border-left: 6px solid #E5A93C;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      text-align: center;
+      transform: translateY(-20px) scale(0.9);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      max-width: 92%;
+    }
+    #top-card.show {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    #top-card .tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #b87b14;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    #top-card .headline {
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    /* ป้ายตัวเลขสถิติลอยกลางจอ */
+    #stat-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-start;
+      margin-top: 10px;
+    }
+    .badge {
+      background: #2B3440;
+      color: #fff;
+      border: 2px solid #E5A93C;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      transform: translateX(-30px);
+      opacity: 0;
+      transition: all 0.3s ease-out;
+    }
+    .badge.show {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    .badge span { color: #E5A93C; font-size: 20px; font-weight: 900; }
+
+    /* ซับไตเติลสไตล์ TikTok / Vox ด้านล่าง */
+    #subtitle-box {
+      align-self: center;
+      text-align: center;
+      font-size: 21px;
+      font-weight: 900;
+      line-height: 1.35;
+      color: #ffffff;
+      text-shadow:
+        -2px -2px 0 #000,
+         2px -2px 0 #000,
+        -2px  2px 0 #000,
+         2px  2px 0 #000,
+         0px  4px 10px rgba(0,0,0,0.85);
+      padding: 6px 12px;
+      transition: transform 0.12s ease;
+    }
+    #subtitle-box .hl { color: #FFD24C; }
+    #subtitle-box .danger { color: #FF5A5F; }
+
+    /* แถบควบคุม (ซ่อนอัตโนมัติเมื่อกดเล่นเต็มจอ) */
+    #controls {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 20, 28, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      z-index: 20;
+      text-align: center;
+    }
+    #controls.hidden { display: none; }
+    #controls h2 { font-size: 20px; color: #E5A93C; }
+    #controls p { font-size: 13px; color: #cbd5e1; line-height: 1.5; max-width: 300px; }
+
+    .btn {
+      background: #E5A93C;
+      color: #141920;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 260px;
+      box-shadow: 0 6px 20px rgba(229, 169, 60, 0.35);
+      transition: transform 0.15s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn.secondary {
+      background: #2B3440;
+      color: #fff;
+      border: 1px solid #475569;
+      box-shadow: none;
+    }
+
+    #timer-pill {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(0,0,0,0.55);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      color: #cbd5e1;
+      z-index: 10;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div id="stage-wrapper">
+  <canvas id="three-canvas"></canvas>
+
+  <div id="timer-pill" onclick="resetShow()">00.0s / 59.5s ↻</div>
+
+  <div id="hud-overlay">
+    <div>
+      <div id="top-card">
+        <div class="tag" id="card-tag">CASE #C01 • โต๊ะสืบเบาะแส</div>
+        <div class="headline" id="card-title">Journal of Research in Personality</div>
+      </div>
+      <div id="stat-badges">
+        <div class="badge" id="b1">⏱️ Speed Dating รอบละ <span>3 นาที</span></div>
+        <div class="badge" id="b2">🎓 นักศึกษา <span>129 คน</span></div>
+        <div class="badge" id="b3">💌 รวมทั้งหมด <span>561 เดต</span></div>
+      </div>
+    </div>
+
+    <div id="subtitle-box">กดอัปโหลดไฟล์เสียง CO1_voice.wav เพื่อเริ่ม</div>
+  </div>
+
+  <!-- หน้าจอเริ่มต้น -->
+  <div id="controls">
+    <h2>🕵️‍♂️ โต๊ะสืบเบาะแส 3D Studio</h2>
+    <p>อัปโหลดไฟล์เสียง <b>CO1_voice.wav</b> ระบบจะปรับสปีด 1.06x (59.5 วิ) และขยับปากตัวละครนักสืบ 3D ตามเสียงอัตโนมัติ</p>
+    <input type="file" id="audio-input" accept="audio/*" style="display:none" />
+    <button class="btn" onclick="document.getElementById('audio-input').click()">📂 เลือกไฟล์เสียง CO1_voice.wav</button>
+    <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ทดสอบดูแอนิเมชัน (ยังไม่ใส่เสียง)</button>
+    <p style="font-size:11px; color:#94a3b8; margin-top:6px;">💡 แนะนำ: เปิดอัดหน้าจอ iPad (Screen Record) แล้วกดเล่น เพื่อนำคลิปไปใส่ใน CapCut ได้เลย</p>
+  </div>
+</div>
+
+<!-- นำเข้า Three.js จาก CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  // ==========================================
+  // 1. ตั้งค่าฉาก 3D, แสงเงา และกล้อง (Three.js)
+  // ==========================================
+  const canvas = document.getElementById('three-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(420, 746);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x2B3440);
+  scene.fog = new THREE.FogExp2(0x2B3440, 0.045);
+
+  const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 100);
+  camera.position.set(0, 2.2, 6.2);
+  camera.lookAt(0, 1.3, 0);
+
+  // แสงหลักโทนคาเฟ่/ห้องสืบสวนอบอุ่น
+  const ambientLight = new THREE.AmbientLight(0xfff4e0, 0.65);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffdfb0, 1.1);
+  dirLight.position.set(4, 7, 5);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 1024;
+  dirLight.shadow.mapSize.height = 1024;
+  scene.add(dirLight);
+
+  // ไฟสปอตไลต์สีแดงสำหรับฉากหักมุมมืด
+  const redSpot = new THREE.PointLight(0xff2a3c, 0, 12);
+  redSpot.position.set(0, 2.5, 2.5);
+  scene.add(redSpot);
+
+  // ==========================================
+  // 2. วัสดุ 3D (Materials) สไตล์มินิมอลผิวด้าน
+  // ==========================================
+  const matSkin = new THREE.MeshStandardMaterial({ color: 0xf7d5b8, roughness: 0.6 });
+  const matHair = new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.7 });
+  const matShirtWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+  const matTieBlack = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4 });
+  const matMustard = new THREE.MeshStandardMaterial({ color: 0xE5A93C, roughness: 0.45 });
+  const matStick = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.5 });
+  const matWood = new THREE.MeshStandardMaterial({ color: 0x7c5335, roughness: 0.7 });
+  const matFloor = new THREE.MeshStandardMaterial({ color: 0x1f2630, roughness: 0.85 });
+  const matDemon = new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.3, emissive: 0x4a040c });
+  const matDateBlue = new THREE.MeshStandardMaterial({ color: 0x4b7bec, roughness: 0.5 });
+  const matDatePink = new THREE.MeshStandardMaterial({ color: 0xf78fb3, roughness: 0.5 });
+
+  // พื้นห้องและโต๊ะสืบสวน
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), matFloor);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const tableGroup = new THREE.Group();
+  const tableTop = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 1.8), matWood);
+  tableTop.position.set(0, 0.9, 0.6);
+  tableTop.castShadow = true;
+  tableTop.receiveShadow = true;
+  tableGroup.add(tableTop);
+  scene.add(tableGroup);
+
+  // ==========================================
+  // 3. ฟังก์ชันสร้างตัวละคร 3D หัวกลมแขนขาก้างปลา
+  // ==========================================
+  function createCharacter(options = {}) {
+    const group = new THREE.Group();
+
+    // ลำตัว (เสื้อเชิ้ตขาวหรือสีตามกำหนด)
+    const bodyMat = options.shirtMat || matShirtWhite;
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.95, 20), bodyMat);
+    torso.position.y = 1.15;
+    torso.castShadow = true;
+    group.add(torso);
+
+    // เนกไทดำ (เฉพาะตัวละครนักสืบเอกลักษณ์ของนาย)
+    if (options.isDetective) {
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.05), matTieBlack);
+      tie.position.set(0, 1.25, 0.31);
+      group.add(tie);
+    }
+
+    // หัวกลมโตสไตล์มินิมอล
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 1.98;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 28), matSkin);
+    head.castShadow = true;
+    headGroup.add(head);
+
+    // ทรงผมแสกกลาง + ปอยผมชี้ด้านบน (เอกลักษณ์นักสืบ)
+    if (options.isDetective) {
+      const hairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.435, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        matHair
+      );
+      hairCap.rotation.x = -0.2;
+      headGroup.add(hairCap);
+
+      // ปอยผมชี้
+      const ahoge = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 8), matHair);
+      ahoge.position.set(0.04, 0.48, 0);
+      ahoge.rotation.z = -0.35;
+      headGroup.add(ahoge);
+    } else if (options.isFemale) {
+      const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 20), matHair);
+      hairBack.position.set(0, 0.04, -0.08);
+      headGroup.add(hairBack);
+    } else {
+      const hairTop = new THREE.Mesh(
+        new THREE.SphereGeometry(0.43, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.48),
+        matHair
+      );
+      headGroup.add(hairTop);
+    }
+
+    // ดวงตาจุดกลมสีดำ
+    const eyeGeo = new THREE.SphereGeometry(0.042, 12, 12);
+    const eyeL = new THREE.Mesh(eyeGeo, matStick);
+    eyeL.position.set(-0.14, 0.03, 0.39);
+    const eyeR = new THREE.Mesh(eyeGeo, matStick);
+    eyeR.position.set(0.14, 0.03, 0.39);
+    headGroup.add(eyeL, eyeR);
+
+    // ปาก (ขยับขยายตามเสียงพูด)
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), matStick);
+    mouth.scale.set(1.2, 0.4, 0.5);
+    mouth.position.set(0, -0.13, 0.39);
+    headGroup.add(mouth);
+
+    group.add(headGroup);
+
+    // แขนก้างปลาซ้าย-ขวา
+    const armGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.72, 10);
+    const armL = new THREE.Group();
+    armL.position.set(-0.36, 1.52, 0);
+    const armLMesh = new THREE.Mesh(armGeo, matStick);
+    armLMesh.position.y = -0.32;
+    armL.add(armLMesh);
+
+    const armR = new THREE.Group();
+    armR.position.set(0.36, 1.52, 0);
+    const armRMesh = new THREE.Mesh(armGeo, matStick);
+    armRMesh.position.y = -0.32;
+    armR.add(armRMesh);
+
+    // พร็อพประจำตัวนักสืบ: สมุดมัสตาร์ด (มือซ้าย) & แว่นขยาย (มือขวา)
+    if (options.isDetective) {
+      const notebook = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.05), matMustard);
+      notebook.position.set(0, -0.62, 0.14);
+      notebook.rotation.x = -0.4;
+      armL.add(notebook);
+
+      const magGroup = new THREE.Group();
+      magGroup.position.set(0, -0.65, 0.15);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 10, 24), matMustard);
+      rim.position.y = 0.16;
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 8), matStick);
+      magGroup.add(rim, handle);
+      armR.add(magGroup);
+    }
+
+    group.add(armL, armR);
+
+    // ขาก้างปลา
+    const legGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.7, 10);
+    const legL = new THREE.Mesh(legGeo, matStick);
+    legL.position.set(-0.14, 0.35, 0);
+    const legR = new THREE.Mesh(legGeo, matStick);
+    legR.position.set(0.14, 0.35, 0);
+    group.add(legL, legR);
+
+    return { group, headGroup, mouth, armL, armR, eyeL, eyeR };
+  }
+
+  // สร้างนักสืบตัวเอก (อยู่หลังโต๊ะ)
+  const detective = createCharacter({ isDetective: true });
+  detective.group.position.set(0, 0, 0);
+  scene.add(detective.group);
+
+  // สร้างคู่เดต 3D สำหรับฉากจำลอง Speed Dating
+  const dateGroup = new THREE.Group();
+  const dateMan = createCharacter({ shirtMat: matDateBlue });
+  dateMan.group.position.set(-0.95, 0, 0.55);
+  dateMan.group.rotation.y = 0.65;
+
+  const dateWoman = createCharacter({ shirtMat: matDatePink, isFemale: true });
+  dateWoman.group.position.set(0.95, 0, 0.55);
+  dateWoman.group.rotation.y = -0.65;
+
+  // เงาปีศาจเขาสีแดง 3D ซ้อนหลังผู้ชาย
+  const demonGroup = new THREE.Group();
+  const demonHead = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 20), matDemon);
+  demonHead.position.y = 2.05;
+  const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.35, 10), matDemon);
+  hornL.position.set(-0.24, 2.52, 0);
+  hornL.rotation.z = 0.35;
+  const hornR = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.35, 10), matDemon);
+  hornR.position.set(0.24, 2.52, 0);
+  hornR.rotation.z = -0.35;
+  demonGroup.add(demonHead, hornL, hornR);
+  demonGroup.position.set(-1.15, 0.15, 0.15);
+  demonGroup.visible = false;
+
+  dateGroup.add(dateMan.group, dateWoman.group, demonGroup);
+  dateGroup.visible = false;
+  scene.add(dateGroup);
+
+  // ==========================================
+  // 4. กราฟแท่ง 3D (+25% / +28%) และอุปกรณ์ประกอบฉาก
+  // ==========================================
+  const chartGroup = new THREE.Group();
+  chartGroup.position.set(0, 0.98, 0.6);
+
+  function makeBar(color, xPos) {
+    const geo = new THREE.BoxGeometry(0.48, 1, 0.48);
+    geo.translate(0, 0.5, 0); // ให้ยืดขึ้นจากฐานล่าง
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.4 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.x = xPos;
+    mesh.castShadow = true;
+    return mesh;
+  }
+  const barNormal = makeBar(0x64748b, -0.85);
+  const barPsycho = makeBar(0xE5A93C, 0);
+  const barSadist = makeBar(0xff4757, 0.85);
+  chartGroup.add(barNormal, barPsycho, barSadist);
+  chartGroup.visible = false;
+  scene.add(chartGroup);
+
+  // ==========================================
+  // 5. บทซับไตเติล + ไทม์ไลน์กำกับ 8 ฉาก (59.5 วินาที)
+  // ==========================================
+  const timeline = [
+    { t: 0.0,  scene: 1, tag: "JOURNAL OF RESEARCH IN PERSONALITY", title: "งานวิจัยจิตวิทยา Speed Dating", sub: "งานวิจัยที่ตีพิมพ์ในวารสาร<br><span class='hl'>Journal of Research in Personality</span> เผยว่า..." },
+    { t: 4.2,  scene: 2, tag: "ผลลัพธ์สุดช็อก", title: "ถูกเลือกเดตต่อ มากกว่าคนปกติ!", sub: "คนที่มีนิสัย <span class='danger'>ไซโคพาธ</span> และ <span class='danger'>ซาดิสม์</span><br>ถูกเลือกไปเดตต่อรอบสอง มากกว่าคนปกติครับ" },
+    { t: 9.2,  scene: 3, tag: "การทดลอง • ม.แอละแบมา", title: "ทดสอบ Speed Dating 561 เดต", sub: "ทีมวิจัยจากมหาวิทยาลัยแอละแบมา<br>ทดสอบ <span class='hl'>Speed Dating รอบละ 3 นาที</span>" },
+    { t: 13.5, scene: 3, tag: "กลุ่มตัวอย่างจริง", title: "นักศึกษา 129 คน • 561 เดต", sub: "กับนักศึกษา <span class='hl'>129 คน</span><br>รวมทั้งหมด <span class='hl'>561 เดต</span>" },
+    { t: 17.2, scene: 4, tag: "สถิติโอกาสถูกขอเดตต่อ", title: "ไซโคพาธ +25% | ซาดิสม์ +28%", sub: "คนที่มีคะแนนไซโคพาธสูง<br>มีโอกาสถูกขอเดตต่อเพิ่มขึ้น <span class='hl'>25%</span>" },
+    { t: 21.5, scene: 4, tag: "สถิติโอกาสถูกขอเดตต่อ", title: "สายซาดิสม์พุ่งสูงถึง +28%", sub: "และสายซาดิสม์<br>พุ่งสูงถึง <span class='danger'>28%</span>!" },
+    { t: 25.0, scene: 5, tag: "ตั้งข้อสันนิษฐาน", title: "ทำไมคนใจร้ายถึงน่าดึงดูด?", sub: "ทำไมคนใจร้ายถึงดูน่าดึงดูด<br>ใน <span class='hl'>3 นาทีแรก</span>?" },
+    { t: 29.2, scene: 5, tag: "คำตอบจากผลวิเคราะห์", title: "ภาพลวงตาของบุคลิกภาพ", sub: "คำตอบจากผลวิเคราะห์คือ<br><span class='hl'>ภาพลวงตาของบุคลิกภาพ</span> ครับ" },
+    { t: 33.8, scene: 6, tag: "กลไกสมองมนุษย์", title: "ตลก & เข้าสังคมเก่ง", sub: "สมองตีความนิสัยหุนหันพลันแล่นของไซโคพาธ<br>ว่าเป็นคน <span class='hl'>ตลกและเข้าสังคมเก่ง</span>" },
+    { t: 39.2, scene: 6, tag: "เสน่ห์หลอกตา", title: "เสน่ห์ดึงดูดทางกายภาพ", sub: "แถมมองคนที่มีแนวโน้มซาดิสม์<br>ว่ามี <span class='hl'>เสน่ห์ดึงดูดทางกายภาพ</span>" },
+    { t: 44.0, scene: 7, tag: "จุดบอดอันตราย", title: "ขาดความเห็นอกเห็นใจ", sub: "โดยที่คู่เดตไม่ทันเห็นเลยว่า<br>อีกฝ่าย <span class='danger'>ขาดความเห็นอกเห็นใจ</span>" },
+    { t: 49.0, scene: 8, tag: "สรุปคดี #C01", title: "กับดักของความประทับใจแรก", sub: "นี่คือ <span class='danger'>กับดักของความประทับใจแรก</span> ครับ<br>สมองเราแพ้ทางเสน่ห์ผิวเผินเสมอ" },
+    { t: 54.0, scene: 8, tag: "โต๊ะสืบเบาะแส • @tohsueb.clue", title: "กดติดตามไว้แกะรอยต่อ!", sub: "อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก<br>กดติดตาม <span class='hl'>โต๊ะสืบเบาะแส</span> ไว้เลยครับ!" }
+  ];
+
+  // ==========================================
+  // 6. ระบบเสียง Web Audio API (ซิงก์ปากขยับจริง)
+  // ==========================================
+  let audioEl = null;
+  let audioCtx = null;
+  let analyser = null;
+  let dataArray = null;
+  let isPlaying = false;
+  let demoMode = false;
+  let startTime = 0;
+  const TOTAL_DURATION = 59.5; // วินาที (หลังปรับสปีดเสียง 1.06x)
+
+  document.getElementById('audio-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    audioEl = new Audio(url);
+    audioEl.playbackRate = 1.06; // กระชับเสียง 63 วิ ให้เหลือ 59.5 วิ พอดี Shorts/TikTok
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaElementSource(audioEl);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+    document.getElementById('controls').classList.add('hidden');
+    audioEl.play();
+    isPlaying = true;
+    demoMode = false;
+  });
+
+  function startDemoWithoutAudio() {
+    document.getElementById('controls').classList.add('hidden');
+    startTime = performance.now();
+    isPlaying = true;
+    demoMode = true;
+  }
+
+  function resetShow() {
+    if (audioEl) {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+    }
+    isPlaying = false;
+    document.getElementById('controls').classList.remove('hidden');
+  }
+
+  // ==========================================
+  // 7. ลูปแอนิเมชัน 60 FPS (ควบคุมกล้อง + ท่าทาง 8 ฉาก)
+  // ==========================================
+  const topCard = document.getElementById('top-card');
+  const cardTag = document.getElementById('card-tag');
+  const cardTitle = document.getElementById('card-title');
+  const subBox = document.getElementById('subtitle-box');
+  const timerPill = document.getElementById('timer-pill');
+  const b1 = document.getElementById('b1'), b2 = document.getElementById('b2'), b3 = document.getElementById('b3');
+
+  let lastStepIndex = -1;
+  const camTargetPos = new THREE.Vector3(0, 2.1, 5.8);
+  const camLookAt = new THREE.Vector3(0, 1.35, 0);
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+
+    let t = 0;
+    if (isPlaying) {
+      if (demoMode) {
+        t = (now - startTime) / 1000;
+        if (t > TOTAL_DURATION) { startTime = now; t = 0; }
+      } else if (audioEl) {
+        t = audioEl.currentTime;
+      }
+    }
+    timerPill.textContent = `${t.toFixed(1)}s / ${TOTAL_DURATION}s ↻`;
+
+    // อัปเดตซับไตเติลและป้ายหัวข้อตามเวลา
+    let currentStep = timeline[0];
+    let stepIdx = 0;
+    for (let i = 0; i < timeline.length; i++) {
+      if (t >= timeline[i].t) {
+        currentStep = timeline[i];
+        stepIdx = i;
+      }
+    }
+
+    if (stepIdx !== lastStepIndex && isPlaying) {
+      lastStepIndex = stepIdx;
+      cardTag.textContent = currentStep.tag;
+      cardTitle.textContent = currentStep.title;
+      subBox.innerHTML = currentStep.sub;
+      topCard.classList.remove('show');
+      void topCard.offsetWidth;
+      topCard.classList.add('show');
+    }
+
+    // ป้ายสถิติฉาก 3 (9.2s - 17.2s)
+    b1.classList.toggle('show', t >= 10.5 && t < 17.2);
+    b2.classList.toggle('show', t >= 13.5 && t < 17.2);
+    b3.classList.toggle('show', t >= 15.2 && t < 17.2);
+
+    // คำนวณระดับเสียงพูดเพื่อขยับปากตัวละคร (Lip-Sync)
+    let voiceLevel = 0;
+    if (isPlaying) {
+      if (analyser && !demoMode) {
+        analyser.getByteFrequencyData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < 20; i++) sum += dataArray[i];
+        voiceLevel = Math.min(1, (sum / 20) / 140);
+      } else {
+        voiceLevel = Math.abs(Math.sin(t * 14)) * 0.75;
+      }
+    }
+    detective.mouth.scale.y = 0.35 + voiceLevel * 1.4;
+
+    // ควบคุมการจัดวางฉาก 3D และมุมกล้องตามแต่ละฉาก (1-8)
+    const sc = currentStep.scene;
+    detective.group.visible = (sc === 1 || sc === 3 || sc === 5 || sc === 8);
+    dateGroup.visible = (sc === 2 || sc === 6 || sc === 7);
+    chartGroup.visible = (sc === 4);
+    demonGroup.visible = (sc === 2 || sc === 7);
+
+    // รีเซ็ตแสงปกติ
+    scene.background.setHex(sc === 7 ? 0x0d1015 : 0x2B3440);
+    scene.fog.color.setHex(sc === 7 ? 0x0d1015 : 0x2B3440);
+    dirLight.intensity = (sc === 7) ? 0.18 : 1.1;
+    redSpot.intensity = (sc === 7) ? 2.8 : (sc === 2 ? 1.2 : 0);
+
+    // ท่าทางตัวละครนักสืบ (เด้งดึ๋งมีชีวิตชีวา)
+    const bounce = Math.abs(Math.sin(t * 5)) * 0.04;
+    detective.group.position.y = bounce;
+    detective.headGroup.rotation.z = Math.sin(t * 2.5) * 0.06;
+    detective.headGroup.rotation.y = Math.sin(t * 1.5) * 0.08;
+
+    if (sc === 1) {
+      camTargetPos.set(0, 2.0, 5.4 - (t * 0.15));
+      camLookAt.set(0, 1.45, 0);
+      detective.armL.rotation.x = -0.6;
+      detective.armR.rotation.x = -0.2;
+    } else if (sc === 2) {
+      camTargetPos.set(-0.4, 2.1, 4.9);
+      camLookAt.set(-0.2, 1.45, 0.4);
+      dateMan.headGroup.rotation.z = Math.sin(t * 6) * 0.08;
+      dateWoman.headGroup.rotation.z = -Math.sin(t * 6) * 0.08;
+      demonGroup.position.y = 0.15 + Math.sin(t * 3) * 0.08;
+    } else if (sc === 3) {
+      // ยกแว่นขยายขึ้นส่อง
+      camTargetPos.set(0.5, 2.15, 4.3);
+      camLookAt.set(0, 1.6, 0);
+      detective.armR.rotation.x = -1.35 + Math.sin(t * 4) * 0.1;
+      detective.armR.rotation.z = -0.25;
+    } else if (sc === 4) {
+      // กราฟแท่ง 3D พุ่งขึ้นจากโต๊ะ
+      camTargetPos.set(1.2, 2.5, 4.8);
+      camLookAt.set(0, 1.5, 0.6);
+      const p = Math.min(1, (t - 17.2) / 1.5);
+      barNormal.scale.y = 0.1 + p * 0.65;
+      barPsycho.scale.y = 0.1 + p * 1.45;
+      const p2 = Math.max(0, Math.min(1, (t - 21.0) / 1.2));
+      barSadist.scale.y = 0.1 + p * 1.45 + p2 * 0.45;
+    } else if (sc === 5) {
+      // Close-up นักสืบพยักหน้าวิเคราะห์
+      camTargetPos.set(0, 2.1, 3.6);
+      camLookAt.set(0, 1.75, 0);
+      detective.armR.rotation.x = -0.9;
+    } else if (sc === 6) {
+      // คู่เดตหัวเราะเข้าสังคมเก่ง
+      camTargetPos.set(0, 2.0, 4.5);
+      camLookAt.set(0, 1.45, 0.5);
+      dateMan.group.position.y = Math.abs(Math.sin(t * 9)) * 0.09;
+      dateWoman.group.position.y = Math.abs(Math.cos(t * 9)) * 0.07;
+    } else if (sc === 7) {
+      // ซูมเจาะเงาปีศาจในความมืด
+      camTargetPos.set(-0.95, 2.15, 3.3);
+      camLookAt.set(-1.05, 1.95, 0.2);
+      demonGroup.position.set(-1.0, 0.05, 0.45);
+    } else if (sc === 8) {
+      // ปิดท้ายชวนกดติดตาม
+      camTargetPos.set(0, 2.05, 4.6);
+      camLookAt.set(0, 1.45, 0);
+      detective.armL.rotation.x = -0.8;
+      detective.armR.rotation.x = -0.8;
+    }
+
+    // เคลื่อนกล้องแบบนุ่มนวล (Smooth Lerp)
+    camera.position.lerp(camTargetPos, 0.06);
+    camera.lookAt(camLookAt);
+
+    renderer.render(scene, camera);
+  }
+
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>
