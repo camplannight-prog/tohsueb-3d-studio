@@ -1,155 +1,119 @@
-// textures.js - Hand-Crafted Isometric Diorama Textures
+// textures.js - Realistic Procedural Textures & Noise Bump Maps (v22)
 const StudioTextures = (() => {
-  function makeCanvas(w, h) {
+  function createNoiseBumpTexture(strength = 40) {
     const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    return [c, c.getContext('2d')];
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(256, 256);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 128 + (Math.random() - 0.5) * strength;
+      img.data[i] = v;
+      img.data[i + 1] = v;
+      img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    return tex;
   }
 
-  // 1. พื้นไม้กระดานเรียงแผ่นมีเส้นหมึกดำ
   function createPlankWoodTexture() {
-    const [c, ctx] = makeCanvas(512, 512);
-    ctx.fillStyle = '#b07d4f';
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#c5925e';
     ctx.fillRect(0, 0, 512, 512);
 
-    const rows = 8;
-    const rowH = 512 / rows;
-    for (let r = 0; r < rows; r++) {
-      const y = r * rowH;
-      // สลับเฉดสีแผ่นไม้แต่ละแถว
-      ctx.fillStyle = r % 2 === 0 ? 'rgba(255, 230, 195, 0.08)' : 'rgba(60, 35, 15, 0.08)';
-      ctx.fillRect(0, y, 512, rowH);
+    const plankH = 64;
+    for (let y = 0; y < 512; y += plankH) {
+      const shade = ((y / plankH) % 2 === 0) ? 8 : -8;
+      ctx.fillStyle = `rgb(${197 + shade}, ${146 + shade}, ${94 + shade})`;
+      ctx.fillRect(0, y, 512, plankH);
 
-      // เสี้ยนไม้บางๆ
-      ctx.strokeStyle = 'rgba(55, 30, 12, 0.16)';
-      ctx.lineWidth = 2;
-      for (let s = 0; s < 4; s++) {
+      // เสี้ยนไม้ละเอียด
+      ctx.strokeStyle = 'rgba(70, 40, 15, 0.14)';
+      ctx.lineWidth = 1.5;
+      for (let g = 0; g < 18; g++) {
         ctx.beginPath();
-        ctx.moveTo(0, y + 12 + s * 14);
-        ctx.lineTo(512, y + 12 + s * 14);
+        const gy = y + Math.random() * plankH;
+        ctx.moveTo(0, gy);
+        ctx.bezierCurveTo(170, gy + (Math.random() - 0.5) * 6, 340, gy + (Math.random() - 0.5) * 6, 512, gy);
         ctx.stroke();
       }
 
-      // เส้นร่องแผ่นไม้สีหมึกเข้ม
-      ctx.fillStyle = '#2b1d12';
-      ctx.fillRect(0, y, 512, 3);
-
-      // รอยต่อแนวตั้งสลับฟันปลา
-      const jointX = ((r * 170) + 90) % 512;
-      ctx.fillRect(jointX, y, 3, rowH);
+      ctx.strokeStyle = '#3b2410';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(0, y, 512, plankH);
     }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    return tex;
+    return new THREE.CanvasTexture(c);
   }
 
-  // 2. ผนังปูนสีครีมอบอุ่นมีแสงเงาไล่ระดับ
   function createWarmWallTexture() {
-    const [c, ctx] = makeCanvas(512, 512);
-    const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0, '#efe5d4');
-    grad.addColorStop(1, '#dfd1bc');
-    ctx.fillStyle = grad;
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#e7dcc8';
     ctx.fillRect(0, 0, 512, 512);
-
-    // เม็ดกระดาษ/ปูนละเอียด
-    for (let i = 0; i < 3000; i++) {
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(130, 110, 85, 0.06)' : 'rgba(255, 255, 255, 0.12)';
+    for (let i = 0; i < 6000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(90,70,50,0.06)';
       ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
     }
-
-    const tex = new THREE.CanvasTexture(c);
-    return tex;
+    return new THREE.CanvasTexture(c);
   }
 
-  // 3. บอร์ดไม้ก๊อกพร้อมโพสต์อิทและด้ายแดงโยงเบาะแส
   function createCorkBoardTexture() {
-    const [c, ctx] = makeCanvas(512, 320);
-    ctx.fillStyle = '#c89258';
-    ctx.fillRect(0, 0, 512, 320);
-
-    // จุดลายไม้ก๊อก
-    for (let i = 0; i < 1200; i++) {
-      ctx.fillStyle = 'rgba(80, 45, 15, 0.12)';
-      ctx.fillRect(Math.random() * 512, Math.random() * 320, 3, 3);
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#b47b44';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 8000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(60,30,10,0.12)' : 'rgba(255,220,180,0.1)';
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
     }
-
+    // โพสต์อิทและด้ายแดง
     const notes = [
-      { x: 55,  y: 45,  w: 85, h: 95, col: '#fef08a', rot: -0.06 },
-      { x: 205, y: 38,  w: 90, h: 90, col: '#ffffff', rot: 0.04 },
-      { x: 355, y: 50,  w: 85, h: 95, col: '#fecdd3', rot: -0.05 },
-      { x: 85,  y: 175, w: 90, h: 85, col: '#ffffff', rot: 0.07 },
-      { x: 235, y: 170, w: 85, h: 90, col: '#fef08a', rot: -0.04 },
-      { x: 365, y: 180, w: 85, h: 85, col: '#ffffff', rot: 0.05 }
+      { x: 60, y: 60, w: 95, h: 85, col: '#fef08a' },
+      { x: 220, y: 50, w: 105, h: 90, col: '#ffffff' },
+      { x: 365, y: 80, w: 90, h: 85, col: '#fecaca' },
+      { x: 110, y: 240, w: 110, h: 95, col: '#bae6fd' },
+      { x: 300, y: 260, w: 105, h: 90, col: '#fef08a' }
     ];
-
-    // วาดกระดาษโพสต์อิท
     notes.forEach(n => {
-      ctx.save();
-      ctx.translate(n.x + n.w / 2, n.y + n.h / 2);
-      ctx.rotate(n.rot);
-      ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      ctx.fillRect(-n.w / 2 + 4, -n.h / 2 + 5, n.w, n.h);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(n.x + 5, n.y + 6, n.w, n.h);
       ctx.fillStyle = n.col;
-      ctx.strokeStyle = '#1e1b18';
-      ctx.lineWidth = 3;
-      ctx.fillRect(-n.w / 2, -n.h / 2, n.w, n.h);
-      ctx.strokeRect(-n.w / 2, -n.h / 2, n.w, n.h);
-
-      // เส้นข้อความจำลองบนกระดาษ
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(-n.w / 2 + 12, -n.h / 2 + 22, n.w - 24, 4);
-      ctx.fillRect(-n.w / 2 + 12, -n.h / 2 + 34, n.w - 34, 4);
-      ctx.fillRect(-n.w / 2 + 12, -n.h / 2 + 46, n.w - 28, 4);
-      ctx.restore();
+      ctx.fillRect(n.x, n.y, n.w, n.h);
     });
-
-    // โยงด้ายแดงเชื่อมเบาะแส
     ctx.strokeStyle = '#dc2626';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(98, 60);
-    ctx.lineTo(250, 55);
-    ctx.lineTo(395, 200);
-    ctx.moveTo(250, 55);
-    ctx.lineTo(130, 195);
-    ctx.lineTo(275, 190);
-    ctx.lineTo(395, 70);
+    ctx.moveTo(108, 95); ctx.lineTo(270, 90); ctx.lineTo(405, 115);
+    ctx.lineTo(350, 295); ctx.lineTo(165, 280); ctx.lineTo(108, 95);
     ctx.stroke();
-
-    // หมุดปักสีแดง
-    [[98, 60], [250, 55], [395, 70], [130, 195], [275, 190], [395, 200]].forEach(([px, py]) => {
-      ctx.fillStyle = '#ef4444';
-      ctx.strokeStyle = '#1e1b18';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px, py, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    });
-
     return new THREE.CanvasTexture(c);
   }
 
-  // 4. แผ่นเอกสารงานวิจัยบนโต๊ะ
   function createPaperTexture() {
-    const [c, ctx] = makeCanvas(256, 320);
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
     ctx.fillStyle = '#fffdf7';
-    ctx.fillRect(0, 0, 256, 320);
-    ctx.strokeStyle = '#1e1b18';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(3, 3, 250, 314);
-
-    ctx.fillStyle = '#E5A93C';
-    ctx.fillRect(24, 28, 130, 16);
-    ctx.fillStyle = '#475569';
-    for (let y = 64; y < 270; y += 22) {
-      ctx.fillRect(24, y, 200 - (y % 40), 7);
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#94a3b8';
+    for (let y = 36; y < 220; y += 22) {
+      ctx.fillRect(28, y, 160 + (y % 40), 6);
     }
     return new THREE.CanvasTexture(c);
   }
 
-  return { createPlankWoodTexture, createWarmWallTexture, createCorkBoardTexture, createPaperTexture };
+  return {
+    createNoiseBumpTexture,
+    createPlankWoodTexture,
+    createWarmWallTexture,
+    createCorkBoardTexture,
+    createPaperTexture
+  };
 })();
