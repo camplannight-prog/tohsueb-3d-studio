@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v34)</title>
+  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v36)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -282,9 +282,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=35"></script>
-<script src="character.js?v=35"></script>
-<script src="environment.js?v=35"></script>
+<script src="textures.js?v=36"></script>
+<script src="character.js?v=36"></script>
+<script src="environment.js?v=36"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -628,38 +628,6 @@
     document.getElementById('controls').classList.remove('hidden');
   }
 
- เจอสาเหตุตัวการแล้วครับ! ในภาพ IMG_7657 ตัว PLOT TWIST อยู่ตรงกลางเป๊ะ แต่ตัวหนังสือที่มี ภาษาไทยปนอังกฤษ (คาเฟ่ดาดฟ้า • Speed Dating, คนที่มีนิสัย ไซโคพาธ และ ซาดิสม์) ดันพุ่งไปทางขวา เพราะ Safari บน iPadOS มีบั๊กเวลาใช้ exCtx.fillText() กับข้อความที่มี "ภาษาไทย + อังกฤษ/สระลอย" และกำหนด textAlign = 'center' — Safari จะคำนวณจุดกึ่งกลางของข้อความไทย+อังกฤษเพี้ยน ทำให้ตัวหนังสือเลื่อนขวาเกินจุดกึ่งกลาง!
-💡 วิธีแก้ขาด 100% บน iPad Safari (วัดความกว้างจริงด้วย measureText แล้วจัดกลางด้วย textAlign = 'left')
-แทนที่จะให้ Safari คำนวณ textAlign = 'center' เอง เราใช้ exCtx.textAlign = 'left' แล้ววัดความกว้างจริงของข้อความ (const w = exCtx.measureText(text).width) จากนั้นคำนวณพิกัดเริ่มต้นจากซ้ายด้วยสูตร x = 360 - (w / 2) วิธีนี้ไม่มีทางเบี้ยวขวาบน Safari อีกต่อไป 100%!
-💻 แก้เฉพาะฟังก์ชัน renderHUDToExportCanvas ใน index.html (v35)
-นำโค้ดด้านล่างนี้ไปวางทับฟังก์ชัน renderHUDToExportCanvas(...) เดิมในไฟล์ index.html (และเปลี่ยนเลข ?v=34 เป็น ?v=35 ตรงบรรทัด <script src="...) ได้เลยครับ:
-  // วาด HUD ลง exportCanvas (คำนวณกึ่งกลางด้วย measureText + textAlign='left' แก้บั๊ก Safari 100%)
-  function drawCenteredText(ctx, text, centerX, y, maxW, fillStyle, strokeStyle, lineWidth) {
-    ctx.save();
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    let w = ctx.measureText(text).width;
-    let scale = 1;
-    if (maxW && w > maxW) {
-      scale = maxW / w;
-      w = maxW;
-    }
-    const startX = centerX - (w / 2);
-    ctx.translate(startX, y);
-    if (scale < 1) ctx.scale(scale, 1);
-
-    if (strokeStyle && lineWidth) {
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = lineWidth;
-      ctx.strokeStyle = strokeStyle;
-      ctx.strokeText(text, 0, 0);
-    }
-    ctx.fillStyle = fillStyle;
-    ctx.fillText(text, 0, 0);
-    ctx.restore();
-  }
-
-   // วาด HUD ลง exportCanvas (คำนวณกึ่งกลางด้วย measureText + textAlign='left' แก้บั๊ก Safari 100%)
   function drawCenteredText(ctx, text, centerX, y, maxW, fillStyle, strokeStyle, lineWidth) {
     ctx.save();
     ctx.textAlign = 'left';
@@ -690,7 +658,6 @@
     exCtx.clearRect(0, 0, 720, 1280);
     exCtx.drawImage(canvas, 0, 0, 720, 1280);
 
-    // 1. การ์ดหัวข้อด้านบน
     exCtx.save();
     exCtx.fillStyle = 'rgba(255, 252, 245, 0.96)';
     exCtx.beginPath();
@@ -707,13 +674,11 @@
     exCtx.font = '900 26px Prompt, sans-serif';
     drawCenteredText(exCtx, currentStep.title, 366, 148, 580, '#1b222c', null, 0);
 
-    // 2. แบนเนอร์เหนือหัว
     if (showKin && currentStep.kin) {
       exCtx.font = '900 46px Prompt, sans-serif';
       drawCenteredText(exCtx, currentStep.kin, 360, 270, 620, '#FFD24C', '#14171d', 8);
     }
 
-    // 3. นาฬิกาเดตในฉากคาเฟ่
     if (currentStep.set === 'cafe') {
       const rem = Math.max(0, 180 - Math.floor((t % 10) * 18));
       const mm = String(Math.floor(rem / 60)).padStart(2, '0');
@@ -730,10 +695,9 @@
       exCtx.restore();
 
       exCtx.font = '800 19px Prompt, sans-serif';
-      drawCenteredText(exCtx, `⏱️ DATE ${mm}:${ss}`, 121, 48, 175, '#ffffff', null, 0);
+      drawCenteredText(exCtx, '⏱️ DATE ' + mm + ':' + ss, 121, 48, 175, '#ffffff', null, 0);
     }
 
-    // 4. ป้ายสถิติ 3 แถว (ฉากที่ 3 ช่วง 10.2s - 17.2s)
     const badges = [
       { show: t >= 10.2 && t < 17.2, text: '⏱️ Speed Dating รอบละ 3 นาที', y: 205 },
       { show: t >= 13.5 && t < 17.2, text: '🎓 นักศึกษา 129 คน', y: 262 },
@@ -759,7 +723,6 @@
       exCtx.restore();
     });
 
-    // 5. ซับไตเติลด้านล่าง (จัดกลางด้วย measureText ไม่มีทางเบี้ยวขวาบน Safari อีกต่อไป!)
     if (document.getElementById('chk-sub').checked && currentStep.plainSub) {
       exCtx.font = '900 28px Prompt, sans-serif';
       currentStep.plainSub.forEach((line, idx) => {
@@ -768,7 +731,6 @@
       });
     }
   }
-
 
   const topCard = document.getElementById('top-card');
   const cardTag = document.getElementById('card-tag');
@@ -803,7 +765,7 @@
         t = audioEl.currentTime;
       }
     }
-    timerPill.textContent = `${t.toFixed(1)}s / ${TOTAL_DURATION}s ↻`;
+    timerPill.textContent = t.toFixed(1) + 's / ' + TOTAL_DURATION + 's ↻';
 
     let currentStep = timeline[0], stepIdx = 0;
     for (let i = 0; i < timeline.length; i++) {
@@ -871,7 +833,7 @@
       const rem = Math.max(0, 180 - Math.floor((t % 10) * 18));
       const mm = String(Math.floor(rem / 60)).padStart(2, '0');
       const ss = String(rem % 60).padStart(2, '0');
-      dateClock.textContent = `⏱️ DATE ${mm}:${ss}`;
+      dateClock.textContent = '⏱️ DATE ' + mm + ':' + ss;
     }
 
     demon.mesh.visible = (sc === 2 || sc === 7);
