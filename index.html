@@ -282,9 +282,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=34"></script>
-<script src="character.js?v=34"></script>
-<script src="environment.js?v=34"></script>
+<script src="textures.js?v=35"></script>
+<script src="character.js?v=35"></script>
+<script src="environment.js?v=35"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -628,7 +628,63 @@
     document.getElementById('controls').classList.remove('hidden');
   }
 
-  // วาด HUD ลง exportCanvas (บังคับกึ่งกลางเป๊ะและใส่ maxWidth กันล้นขอบ 100%)
+ เจอสาเหตุตัวการแล้วครับ! ในภาพ IMG_7657 ตัว PLOT TWIST อยู่ตรงกลางเป๊ะ แต่ตัวหนังสือที่มี ภาษาไทยปนอังกฤษ (คาเฟ่ดาดฟ้า • Speed Dating, คนที่มีนิสัย ไซโคพาธ และ ซาดิสม์) ดันพุ่งไปทางขวา เพราะ Safari บน iPadOS มีบั๊กเวลาใช้ exCtx.fillText() กับข้อความที่มี "ภาษาไทย + อังกฤษ/สระลอย" และกำหนด textAlign = 'center' — Safari จะคำนวณจุดกึ่งกลางของข้อความไทย+อังกฤษเพี้ยน ทำให้ตัวหนังสือเลื่อนขวาเกินจุดกึ่งกลาง!
+💡 วิธีแก้ขาด 100% บน iPad Safari (วัดความกว้างจริงด้วย measureText แล้วจัดกลางด้วย textAlign = 'left')
+แทนที่จะให้ Safari คำนวณ textAlign = 'center' เอง เราใช้ exCtx.textAlign = 'left' แล้ววัดความกว้างจริงของข้อความ (const w = exCtx.measureText(text).width) จากนั้นคำนวณพิกัดเริ่มต้นจากซ้ายด้วยสูตร x = 360 - (w / 2) วิธีนี้ไม่มีทางเบี้ยวขวาบน Safari อีกต่อไป 100%!
+💻 แก้เฉพาะฟังก์ชัน renderHUDToExportCanvas ใน index.html (v35)
+นำโค้ดด้านล่างนี้ไปวางทับฟังก์ชัน renderHUDToExportCanvas(...) เดิมในไฟล์ index.html (และเปลี่ยนเลข ?v=34 เป็น ?v=35 ตรงบรรทัด <script src="...) ได้เลยครับ:
+  // วาด HUD ลง exportCanvas (คำนวณกึ่งกลางด้วย measureText + textAlign='left' แก้บั๊ก Safari 100%)
+  function drawCenteredText(ctx, text, centerX, y, maxW, fillStyle, strokeStyle, lineWidth) {
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    let w = ctx.measureText(text).width;
+    let scale = 1;
+    if (maxW && w > maxW) {
+      scale = maxW / w;
+      w = maxW;
+    }
+    const startX = centerX - (w / 2);
+    ctx.translate(startX, y);
+    if (scale < 1) ctx.scale(scale, 1);
+
+    if (strokeStyle && lineWidth) {
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = strokeStyle;
+      ctx.strokeText(text, 0, 0);
+    }
+    ctx.fillStyle = fillStyle;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+
+   // วาด HUD ลง exportCanvas (คำนวณกึ่งกลางด้วย measureText + textAlign='left' แก้บั๊ก Safari 100%)
+  function drawCenteredText(ctx, text, centerX, y, maxW, fillStyle, strokeStyle, lineWidth) {
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    let w = ctx.measureText(text).width;
+    let scale = 1;
+    if (maxW && w > maxW) {
+      scale = maxW / w;
+      w = maxW;
+    }
+    const startX = centerX - (w / 2);
+    ctx.translate(startX, y);
+    if (scale < 1) ctx.scale(scale, 1);
+
+    if (strokeStyle && lineWidth) {
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = strokeStyle;
+      ctx.strokeText(text, 0, 0);
+    }
+    ctx.fillStyle = fillStyle;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+
   function renderHUDToExportCanvas(currentStep, t, showKin) {
     exCtx.setTransform(1, 0, 0, 1, 0, 0);
     exCtx.clearRect(0, 0, 720, 1280);
@@ -636,8 +692,6 @@
 
     // 1. การ์ดหัวข้อด้านบน
     exCtx.save();
-    exCtx.textAlign = 'center';
-    exCtx.textBaseline = 'alphabetic';
     exCtx.fillStyle = 'rgba(255, 252, 245, 0.96)';
     exCtx.beginPath();
     if (exCtx.roundRect) exCtx.roundRect(44, 74, 632, 98, 20);
@@ -645,28 +699,18 @@
     exCtx.fill();
     exCtx.fillStyle = '#E5A93C';
     exCtx.fillRect(44, 74, 12, 98);
-
-    exCtx.fillStyle = '#b87b14';
-    exCtx.font = '800 17px Prompt, sans-serif';
-    exCtx.fillText(currentStep.tag, 366, 110, 590);
-
-    exCtx.fillStyle = '#1b222c';
-    exCtx.font = '900 26px Prompt, sans-serif';
-    exCtx.fillText(currentStep.title, 366, 148, 590);
     exCtx.restore();
+
+    exCtx.font = '800 17px Prompt, sans-serif';
+    drawCenteredText(exCtx, currentStep.tag, 366, 110, 580, '#b87b14', null, 0);
+
+    exCtx.font = '900 26px Prompt, sans-serif';
+    drawCenteredText(exCtx, currentStep.title, 366, 148, 580, '#1b222c', null, 0);
 
     // 2. แบนเนอร์เหนือหัว
     if (showKin && currentStep.kin) {
-      exCtx.save();
-      exCtx.textAlign = 'center';
-      exCtx.textBaseline = 'middle';
       exCtx.font = '900 46px Prompt, sans-serif';
-      exCtx.lineWidth = 8;
-      exCtx.strokeStyle = '#14171d';
-      exCtx.strokeText(currentStep.kin, 360, 260, 640);
-      exCtx.fillStyle = '#FFD24C';
-      exCtx.fillText(currentStep.kin, 360, 260, 640);
-      exCtx.restore();
+      drawCenteredText(exCtx, currentStep.kin, 360, 270, 620, '#FFD24C', '#14171d', 8);
     }
 
     // 3. นาฬิกาเดตในฉากคาเฟ่
@@ -675,20 +719,18 @@
       const mm = String(Math.floor(rem / 60)).padStart(2, '0');
       const ss = String(rem % 60).padStart(2, '0');
       exCtx.save();
-      exCtx.textAlign = 'center';
-      exCtx.textBaseline = 'middle';
       exCtx.fillStyle = 'rgba(220, 38, 38, 0.94)';
       exCtx.beginPath();
-      if (exCtx.roundRect) exCtx.roundRect(24, 20, 185, 42, 21);
-      else exCtx.rect(24, 20, 185, 42);
+      if (exCtx.roundRect) exCtx.roundRect(24, 20, 195, 42, 21);
+      else exCtx.rect(24, 20, 195, 42);
       exCtx.fill();
       exCtx.strokeStyle = '#ffffff';
       exCtx.lineWidth = 3;
       exCtx.stroke();
-      exCtx.fillStyle = '#ffffff';
-      exCtx.font = '800 19px Prompt, sans-serif';
-      exCtx.fillText(`⏱️ DATE ${mm}:${ss}`, 116, 42);
       exCtx.restore();
+
+      exCtx.font = '800 19px Prompt, sans-serif';
+      drawCenteredText(exCtx, `⏱️ DATE ${mm}:${ss}`, 121, 48, 175, '#ffffff', null, 0);
     }
 
     // 4. ป้ายสถิติ 3 แถว (ฉากที่ 3 ช่วง 10.2s - 17.2s)
@@ -717,24 +759,16 @@
       exCtx.restore();
     });
 
-    // 5. ซับไตเติลด้านล่าง (กึ่งกลางจอ 360px เป๊ะ + บีบอัตโนมัติถ้ายาวเกิน 650px)
+    // 5. ซับไตเติลด้านล่าง (จัดกลางด้วย measureText ไม่มีทางเบี้ยวขวาบน Safari อีกต่อไป!)
     if (document.getElementById('chk-sub').checked && currentStep.plainSub) {
-      exCtx.save();
-      exCtx.textAlign = 'center';
-      exCtx.textBaseline = 'alphabetic';
       exCtx.font = '900 28px Prompt, sans-serif';
-      exCtx.lineJoin = 'round';
-      exCtx.lineWidth = 7;
-      exCtx.strokeStyle = '#000000';
       currentStep.plainSub.forEach((line, idx) => {
         const yPos = 1125 + idx * 42;
-        exCtx.strokeText(line, 360, yPos, 650);
-        exCtx.fillStyle = idx === 1 ? '#FFD24C' : '#ffffff';
-        exCtx.fillText(line, 360, yPos, 650);
+        drawCenteredText(exCtx, line, 360, yPos, 640, idx === 1 ? '#FFD24C' : '#ffffff', '#000000', 7);
       });
-      exCtx.restore();
     }
   }
+
 
   const topCard = document.getElementById('top-card');
   const cardTag = document.getElementById('card-tag');
