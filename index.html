@@ -2,127 +2,605 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ด่านที่ 3: ห้อง Isometric Diorama + ตัวละครจริง</title>
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>โต๊ะสืบเบาะแส C01 - Isometric 2.5D Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body {
-      margin: 0; background: #141720; color: #fff; font-family: 'Prompt', sans-serif;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh;
+      background: #11141c;
+      font-family: 'Prompt', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      color: #fff;
     }
-    #frame {
-      width: min(94vw, 400px); aspect-ratio: 9/16; border-radius: 16px; overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.8); position: relative; background: #262936;
+    #stage-wrapper {
+      position: relative;
+      width: min(100vw, 414px);
+      height: min(100vh, 736px);
+      aspect-ratio: 9 / 16;
+      background: #262936;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.85);
     }
-    canvas { width: 100%; height: 100%; display: block; }
-    .bar {
-      position: absolute; bottom: 16px; left: 12px; right: 12px;
-      display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; z-index: 10;
+    canvas#three-canvas { width: 100%; height: 100%; display: block; }
+
+    /* เอฟเฟกต์ Paper Grain บางๆ */
+    #grain-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image: radial-gradient(#000 1px, transparent 0);
+      background-size: 4px 4px;
     }
-    button {
-      background: #1e2430; color: #fff; border: 1.5px solid #E5A93C; border-radius: 8px;
-      padding: 6px 10px; font-family: 'Prompt', sans-serif; font-size: 12px; cursor: pointer;
+
+    /* Kinetic Typography (ตัวอักษรยักษ์พาดกลางฉากแบบ Rick 3000) */
+    #kinetic-banner {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      font-size: 44px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.92);
+      -webkit-text-stroke: 2px #14171d;
+      text-shadow: 0 10px 30px rgba(0,0,0,0.65);
+      pointer-events: none;
+      opacity: 0;
+      white-space: nowrap;
+      transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s;
+      z-index: 5;
     }
-    button.active { background: #E5A93C; color: #141820; }
+    #kinetic-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #hud-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 44px 16px 64px 16px;
+      z-index: 8;
+    }
+
+    #top-card {
+      align-self: center;
+      background: rgba(255, 252, 245, 0.96);
+      color: #1b222c;
+      padding: 10px 15px;
+      border-radius: 12px;
+      border-left: 6px solid #E5A93C;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      text-align: center;
+      transform: translateY(-16px) scale(0.92);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      max-width: 92%;
+    }
+    #top-card.show { transform: translateY(0) scale(1); opacity: 1; }
+    #top-card .tag { font-size: 10px; font-weight: 800; letter-spacing: 1px; color: #b87b14; text-transform: uppercase; }
+    #top-card .headline { font-size: 16px; font-weight: 900; line-height: 1.25; }
+
+    #stat-badges { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin-top: 10px; }
+    .badge {
+      background: rgba(26, 32, 44, 0.94);
+      color: #fff;
+      border: 2px solid #E5A93C;
+      padding: 5px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      transform: translateX(-25px);
+      opacity: 0;
+      transition: all 0.3s ease-out;
+    }
+    .badge.show { transform: translateX(0); opacity: 1; }
+    .badge span { color: #FFD24C; font-size: 18px; font-weight: 900; }
+
+    #subtitle-box {
+      align-self: center;
+      text-align: center;
+      font-size: 19px;
+      font-weight: 900;
+      line-height: 1.35;
+      color: #ffffff;
+      text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 4px 12px rgba(0,0,0,0.95);
+      padding: 6px 8px;
+    }
+    #subtitle-box .hl { color: #FFD24C; }
+    #subtitle-box .danger { color: #FF5A5F; }
+
+    #controls {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 18, 26, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      z-index: 25;
+      text-align: center;
+    }
+    #controls.hidden { display: none; }
+    #controls h2 { font-size: 20px; color: #E5A93C; }
+    #controls p { font-size: 13px; color: #cbd5e1; line-height: 1.5; max-width: 295px; }
+
+    .btn {
+      background: #E5A93C;
+      color: #141920;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 265px;
+      box-shadow: 0 6px 20px rgba(229, 169, 60, 0.35);
+    }
+    .btn.secondary { background: #262d3d; color: #fff; border: 1.5px solid #475569; box-shadow: none; }
+
+    #timer-pill {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(0,0,0,0.6);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      color: #cbd5e1;
+      z-index: 15;
+      cursor: pointer;
+    }
     #err-log {
-      position: absolute; top: 12px; left: 12px; right: 12px; background: rgba(220,38,38,0.9);
-      color: #fff; font-size: 11px; padding: 8px; border-radius: 8px; display: none; z-index: 20;
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      background: rgba(220,38,38,0.95);
+      color: #fff;
+      font-size: 11px;
+      padding: 8px;
+      border-radius: 8px;
+      display: none;
+      z-index: 30;
     }
   </style>
 </head>
 <body>
-  <div id="frame">
-    <div id="err-log"></div>
-    <canvas id="c"></canvas>
-    <div class="bar">
-      <button class="active" onclick="setAngle('iso', this)">มุมกว้าง Diorama</button>
-      <button onclick="setAngle('close', this)">ซูมนักสืบ</button>
-      <button onclick="setAngle('board', this)">ส่องบอร์ดด้ายแดง</button>
-      <button onclick="setAngle('desk', this)">ส่องโต๊ะวิจัย</button>
+
+<div id="stage-wrapper">
+  <div id="err-log"></div>
+  <canvas id="three-canvas"></canvas>
+  <div id="grain-overlay"></div>
+  <div id="kinetic-banner">CASE #C01</div>
+  <div id="timer-pill" onclick="resetShow()">00.0s / 59.5s ↻</div>
+
+  <div id="hud-overlay">
+    <div>
+      <div id="top-card">
+        <div class="tag" id="card-tag">JOURNAL OF RESEARCH IN PERSONALITY</div>
+        <div class="headline" id="card-title">งานวิจัยจิตวิทยา Speed Dating</div>
+      </div>
+      <div id="stat-badges">
+        <div class="badge" id="b1">⏱️ Speed Dating รอบละ <span>3 นาที</span></div>
+        <div class="badge" id="b2">🎓 นักศึกษา <span>129 คน</span></div>
+        <div class="badge" id="b3">💌 รวมทั้งหมด <span>561 เดต</span></div>
+      </div>
     </div>
+    <div id="subtitle-box">กดอัปโหลดไฟล์เสียง CO1_voice.wav เพื่อเริ่ม</div>
   </div>
 
-  <script>
-    window.onerror = function(msg, url, line) {
-      const box = document.getElementById('err-log');
-      box.style.display = 'block';
-      box.textContent = 'Error: ' + msg + ' (Line ' + line + ')';
-    };
-  </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="textures.js?v=1"></script>
-  <script src="character.js?v=6"></script>
-  <script src="environment.js?v=1"></script>
-  <script>
-    const canvas = document.getElementById('c');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(400, 711);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.92;
+  <div id="controls">
+    <h2>🕵️‍♂️ โต๊ะสืบเบาะแส 2.5D Diorama</h2>
+    <p>อัปโหลดไฟล์เสียง <b>CO1_voice.wav</b> ระบบจะปรับสปีด 1.06x (59.5 วิ) พร้อมฉาก Isometric Diorama, ตัวละครสติกเกอร์ และกราฟ 3D อัตโนมัติ</p>
+    <input type="file" id="audio-input" accept="audio/*" style="display:none" />
+    <button class="btn" onclick="document.getElementById('audio-input').click()">📂 เลือกไฟล์เสียง CO1_voice.wav</button>
+    <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ทดสอบดูแอนิเมชัน (ยังไม่ใส่เสียง)</button>
+  </div>
+</div>
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x2a2d3d); // พื้นหลังสีน้ำเงินเข้มอมม่วงเหมือนภาพต้นแบบ
-    scene.fog = new THREE.FogExp2(0x2a2d3d, 0.035);
+<script>
+  window.onerror = function(msg, url, line) {
+    const box = document.getElementById('err-log');
+    box.style.display = 'block';
+    box.textContent = 'Error: ' + msg + ' (Line ' + line + ')';
+  };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="textures.js?v=2"></script>
+<script src="character.js?v=7"></script>
+<script src="environment.js?v=2"></script>
 
-    const camera = new THREE.PerspectiveCamera(36, 9/16, 0.1, 60);
-    const camPos = new THREE.Vector3(5.6, 5.2, 5.8);
-    const camLook = new THREE.Vector3(-0.1, 1.15, -0.1);
-    camera.position.copy(camPos);
+<script>
+  const canvas = document.getElementById('three-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(414, 736);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.92;
 
-    // แสงโทนอุ่นส่องเฉียงจากหน้าต่าง + เงาโทนน้ำเงินม่วง (ไม่สว่างขาวโพลน)
-    const hemi = new THREE.HemisphereLight(0xffe9c8, 0x2d3246, 0.55);
-    scene.add(hemi);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x2a2d3d);
+  scene.fog = new THREE.FogExp2(0x2a2d3d, 0.032);
 
-    const sun = new THREE.DirectionalLight(0xffd699, 0.95);
-    sun.position.set(-5.5, 6.2, 2.2);
-    sun.castShadow = true;
-    sun.shadow.mapSize.width = 1024;
-    sun.shadow.mapSize.height = 1024;
-    sun.shadow.bias = -0.001;
-    scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(36, 9 / 16, 0.1, 60);
+  camera.position.set(5.6, 5.2, 5.8);
 
-    // สร้างห้อง Isometric Cutaway Diorama
-    const env = StudioEnvironment.build(scene);
+  // ระบบแสงโทนอุ่นตัดเงาเย็น
+  const hemi = new THREE.HemisphereLight(0xffe9c8, 0x2d3246, 0.55);
+  scene.add(hemi);
 
-    // วางตัวละครนักสืบสติกเกอร์ขอบขาวในห้อง (ปรับความสูง 1.68 ให้สมส่วนกับโต๊ะและผนัง)
-    const detective = StudioCharacter.create({ file: 'detective.png', height: 1.68, x: 0.25, z: 0.15 });
-    scene.add(detective.mesh);
+  const sun = new THREE.DirectionalLight(0xffd699, 0.95);
+  sun.position.set(-5.5, 6.2, 2.2);
+  sun.castShadow = true;
+  sun.shadow.mapSize.width = 1024;
+  sun.shadow.mapSize.height = 1024;
+  sun.shadow.bias = -0.001;
+  scene.add(sun);
 
-    function setAngle(mode, btn) {
-      if (mode === 'iso') {
-        camPos.set(5.6, 5.2, 5.8);
-        camLook.set(-0.1, 1.15, -0.1);
-      } else if (mode === 'close') {
-        camPos.set(2.4, 2.1, 2.5);
-        camLook.set(0.15, 1.05, 0.1);
-      } else if (mode === 'board') {
-        camPos.set(0.8, 2.3, 1.6);
-        camLook.set(0.55, 1.9, -2.0);
-      } else if (mode === 'desk') {
-        camPos.set(1.6, 2.2, 2.6);
-        camLook.set(-0.75, 0.95, 0.35);
+  const redSpot = new THREE.PointLight(0xff2a3c, 0, 8);
+  redSpot.position.set(0.4, 2.4, 0.4);
+  scene.add(redSpot);
+
+  // สร้างห้อง Isometric Diorama
+  const env = StudioEnvironment.build(scene);
+
+  // โหลดตัวละครสติกเกอร์ทั้ง 4 ตัว (จัดพิกัดในพื้นที่ว่างของห้อง ไม่ชนโต๊ะ!)
+  const detective = StudioCharacter.create({ file: 'detective.png', height: 1.68, x: 0.35, z: 0.25 });
+  const dateMan   = StudioCharacter.create({ file: 'actor_man.png', height: 1.65, x: -0.1, z: 0.65 });
+  const dateWoman = StudioCharacter.create({ file: 'actor_woman.png', height: 1.60, x: 1.0, z: -0.25 });
+  const demon     = StudioCharacter.create({ file: 'demon_shadow.png', height: 1.72, x: -0.35, z: 0.35 });
+
+  scene.add(detective.mesh, dateMan.mesh, dateWoman.mesh, demon.mesh);
+
+  // สร้างสติกเกอร์อารมณ์ลอยข้างหัวตัวละคร (Emote Pop-ups: ?, !, 💡, ✨)
+  function createEmoteSprite() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), mat);
+    mesh.visible = false;
+    scene.add(mesh);
+
+    function setEmote(type) {
+      if (!type) { mesh.visible = false; return; }
+      ctx.clearRect(0, 0, 256, 256);
+      // วงกลมสติกเกอร์พื้นขาวขอบหมึกดำ
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#14171d';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(128, 128, 92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = 'bold 110px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (type === 'shock') { ctx.fillStyle = '#dc2626'; ctx.fillText('!', 128, 134); }
+      else if (type === 'question') { ctx.fillStyle = '#d97706'; ctx.fillText('?', 128, 134); }
+      else if (type === 'idea') { ctx.fillText('💡', 128, 132); }
+      else if (type === 'charm') { ctx.fillText('✨', 128, 132); }
+      tex.needsUpdate = true;
+      mesh.visible = true;
+    }
+
+    return { mesh, setEmote };
+  }
+  const emoteBadge = createEmoteSprite();
+
+  // สร้างกราฟแท่ง 3D มีเส้นขอบหมึกดำ + ป้ายตัวเลขลอยบนยอดแท่งกราฟ
+  const chartGroup = new THREE.Group();
+  chartGroup.position.set(0.45, 0.03, 0.25);
+  chartGroup.rotation.y = Math.PI / 4; // หันหน้ากราฟเข้าหากล้องมุม Isometric
+
+  function makeBar(colorHex, xPos, labelText) {
+    const geo = new THREE.BoxGeometry(0.42, 1, 0.42);
+    geo.translate(0, 0.5, 0);
+    const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.7 });
+    const mesh = new THREE.Mesh(geo, mat);
+    const out = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x14171d, side: THREE.BackSide }));
+    out.scale.set(1.06, 1.02, 1.06);
+    mesh.add(out);
+    mesh.position.x = xPos;
+    mesh.castShadow = true;
+
+    // ป้ายตัวเลขเหนือแท่งกราฟ
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#14171d';
+    ctx.fillRect(28, 24, 200, 80);
+    ctx.strokeStyle = '#E5A93C';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(28, 24, 200, 80);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 46px Prompt, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(labelText, 128, 66);
+
+    const lblTex = new THREE.CanvasTexture(c);
+    const lblMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.75, 0.38),
+      new THREE.MeshBasicMaterial({ map: lblTex, transparent: true, toneMapped: false })
+    );
+    lblMesh.position.set(xPos, 1.25, 0);
+    return { mesh, lblMesh };
+  }
+
+  const barNormal = makeBar(0x64748b, -0.68, 'ปกติ');
+  const barPsycho = makeBar(0xE5A93C, 0, '+25%');
+  const barSadist = makeBar(0xff4757, 0.68, '+28%');
+  chartGroup.add(barNormal.mesh, barNormal.lblMesh, barPsycho.mesh, barPsycho.lblMesh, barSadist.mesh, barSadist.lblMesh);
+  chartGroup.visible = false;
+  scene.add(chartGroup);
+
+  // ไทม์ไลน์ 8 ฉาก (59.5 วินาที) พร้อม Action, Emote และ Kinetic Banner
+  const timeline = [
+    { t: 0.0,  scene: 1, action: 'talk',  emote: null,       kin: 'CASE #C01',   tag: "JOURNAL OF RESEARCH IN PERSONALITY", title: "งานวิจัยจิตวิทยา Speed Dating", sub: "งานวิจัยที่ตีพิมพ์ในวารสาร<br><span class='hl'>Journal of Research in Personality</span> เผยว่า..." },
+    { t: 4.2,  scene: 2, action: 'shock', emote: 'shock',    kin: 'PLOT TWIST',  tag: "ผลลัพธ์สุดช็อก", title: "ถูกเลือกเดตต่อ มากกว่าคนปกติ!", sub: "คนที่มีนิสัย <span class='danger'>ไซโคพาธ</span> และ <span class='danger'>ซาดิสม์</span><br>ถูกเลือกไปเดตต่อรอบสอง มากกว่าคนปกติครับ" },
+    { t: 9.2,  scene: 3, action: 'talk',  emote: 'idea',     kin: '',            tag: "การทดลอง • ม.แอละแบมา", title: "ทดสอบ Speed Dating 561 เดต", sub: "ทีมวิจัยจากมหาวิทยาลัยแอละแบมา<br>ทดสอบ <span class='hl'>Speed Dating รอบละ 3 นาที</span>" },
+    { t: 13.5, scene: 3, action: 'talk',  emote: null,       kin: '561 DATES',   tag: "กลุ่มตัวอย่างจริง", title: "นักศึกษา 129 คน • 561 เดต", sub: "กับนักศึกษา <span class='hl'>129 คน</span><br>รวมทั้งหมด <span class='hl'>561 เดต</span>" },
+    { t: 17.2, scene: 4, action: 'talk',  emote: null,       kin: '+25% RATE',   tag: "สถิติโอกาสถูกขอเดตต่อ", title: "ไซโคพาธ +25% | ซาดิสม์ +28%", sub: "คนที่มีคะแนนไซโคพาธสูง<br>มีโอกาสถูกขอเดตต่อเพิ่มขึ้น <span class='hl'>25%</span>" },
+    { t: 21.5, scene: 4, action: 'shock', emote: null,       kin: '+28% SADIST', tag: "สถิติโอกาสถูกขอเดตต่อ", title: "สายซาดิสม์พุ่งสูงถึง +28%", sub: "และสายซาดิสม์<br>พุ่งสูงถึง <span class='danger'>28%</span>!" },
+    { t: 25.0, scene: 5, action: 'think', emote: 'question', kin: 'WHY?',        tag: "ตั้งข้อสันนิษฐาน", title: "ทำไมคนใจร้ายถึงน่าดึงดูด?", sub: "ทำไมคนใจร้ายถึงดูน่าดึงดูด<br>ใน <span class='hl'>3 นาทีแรก</span>?" },
+    { t: 29.2, scene: 5, action: 'talk',  emote: 'idea',     kin: 'ILLUSION',    tag: "คำตอบจากผลวิเคราะห์", title: "ภาพลวงตาของบุคลิกภาพ", sub: "คำตอบจากผลวิเคราะห์คือ<br><span class='hl'>ภาพลวงตาของบุคลิกภาพ</span> ครับ" },
+    { t: 33.8, scene: 6, action: 'talk',  emote: 'charm',    kin: '',            tag: "กลไกสมองมนุษย์", title: "ตลก & เข้าสังคมเก่ง", sub: "สมองตีความนิสัยหุนหันพลันแล่นของไซโคพาธ<br>ว่าเป็นคน <span class='hl'>ตลกและเข้าสังคมเก่ง</span>" },
+    { t: 39.2, scene: 6, action: 'talk',  emote: 'charm',    kin: '',            tag: "เสน่ห์หลอกตา", title: "เสน่ห์ดึงดูดทางกายภาพ", sub: "แถมมองคนที่มีแนวโน้มซาดิสม์<br>ว่ามี <span class='hl'>เสน่ห์ดึงดูดทางกายภาพ</span>" },
+    { t: 44.0, scene: 7, action: 'shake', emote: 'shock',    kin: 'NO EMPATHY',  tag: "จุดบอดอันตราย", title: "ขาดความเห็นอกเห็นใจ", sub: "โดยที่คู่เดตไม่ทันเห็นเลยว่า<br>อีกฝ่าย <span class='danger'>ขาดความเห็นอกเห็นใจ</span>" },
+    { t: 49.0, scene: 8, action: 'talk',  emote: 'shock',    kin: 'THE TRAP',    tag: "สรุปคดี #C01", title: "กับดักของความประทับใจแรก", sub: "นี่คือ <span class='danger'>กับดักของความประทับใจแรก</span> ครับ<br>สมองเราแพ้ทางเสน่ห์ผิวเผินเสมอ" },
+    { t: 54.0, scene: 8, action: 'talk',  emote: 'idea',     kin: 'FOLLOW CLUE', tag: "โต๊ะสืบเบาะแส • @tohsueb.clue", title: "กดติดตามไว้แกะรอยต่อ!", sub: "อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก<br>กดติดตาม <span class='hl'>โต๊ะสืบเบาะแส</span> ไว้เลยครับ!" }
+  ];
+
+  // ระบบเสียง Web Audio API
+  let audioEl = null, audioCtx = null, analyser = null, dataArray = null;
+  let isPlaying = false, demoMode = false, startTime = 0, stepStartTime = 0;
+  const TOTAL_DURATION = 59.5;
+
+  document.getElementById('audio-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    audioEl = new Audio(URL.createObjectURL(file));
+    audioEl.playbackRate = 1.06;
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaElementSource(audioEl);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+    document.getElementById('controls').classList.add('hidden');
+    audioEl.play();
+    isPlaying = true;
+    demoMode = false;
+  });
+
+  function startDemoWithoutAudio() {
+    document.getElementById('controls').classList.add('hidden');
+    startTime = performance.now();
+    isPlaying = true;
+    demoMode = true;
+  }
+
+  function resetShow() {
+    if (audioEl) { audioEl.pause(); audioEl.currentTime = 0; }
+    isPlaying = false;
+    lastStepIndex = -1;
+    document.getElementById('controls').classList.remove('hidden');
+  }
+
+  const topCard = document.getElementById('top-card');
+  const cardTag = document.getElementById('card-tag');
+  const cardTitle = document.getElementById('card-title');
+  const subBox = document.getElementById('subtitle-box');
+  const timerPill = document.getElementById('timer-pill');
+  const kinBanner = document.getElementById('kinetic-banner');
+  const b1 = document.getElementById('b1'), b2 = document.getElementById('b2'), b3 = document.getElementById('b3');
+
+  let lastStepIndex = -1;
+  const camPos = new THREE.Vector3(5.6, 5.2, 5.8);
+  const camLook = new THREE.Vector3(-0.1, 1.15, -0.1);
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+
+    let t = 0;
+    if (isPlaying) {
+      if (demoMode) {
+        t = (now - startTime) / 1000;
+        if (t > TOTAL_DURATION) { startTime = now; t = 0; lastStepIndex = -1; }
+      } else if (audioEl) {
+        t = audioEl.currentTime;
       }
-      document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+    }
+    timerPill.textContent = `${t.toFixed(1)}s / ${TOTAL_DURATION}s ↻`;
+
+    let currentStep = timeline[0], stepIdx = 0;
+    for (let i = 0; i < timeline.length; i++) {
+      if (t >= timeline[i].t) { currentStep = timeline[i]; stepIdx = i; }
     }
 
-    function loop(now) {
-      requestAnimationFrame(loop);
-      const t = now / 1000;
-      const fakeVoice = Math.abs(Math.sin(t * 7.5)) * 0.75;
+    if (stepIdx !== lastStepIndex && isPlaying) {
+      lastStepIndex = stepIdx;
+      stepStartTime = t;
+      cardTag.textContent = currentStep.tag;
+      cardTitle.textContent = currentStep.title;
+      subBox.innerHTML = currentStep.sub;
+      emoteBadge.setEmote(currentStep.emote);
 
-      // ให้สติกเกอร์ตัวละครหันหน้าเข้าหากล้องในแนวแกน Y เสมอ (Billboard Y-Axis)
-      detective.mesh.lookAt(camera.position.x, detective.mesh.position.y, camera.position.z);
-      detective.update(t, fakeVoice, true);
+      topCard.classList.remove('show');
+      void topCard.offsetWidth;
+      topCard.classList.add('show');
 
-      camera.position.lerp(camPos, 0.07);
-      camera.lookAt(camLook);
-      renderer.render(scene, camera);
+      if (currentStep.kin) {
+        kinBanner.textContent = currentStep.kin;
+        kinBanner.classList.add('show');
+      } else {
+        kinBanner.classList.remove('show');
+      }
     }
-    requestAnimationFrame(loop);
-  </script>
+
+    // ซ่อน Kinetic Banner หลังโชว์ไป 1.35 วินาที เพื่อไม่ให้บังตัวละครนานเกินไป
+    if (t - stepStartTime > 1.35) {
+      kinBanner.classList.remove('show');
+    }
+
+    b1.classList.toggle('show', t >= 10.2 && t < 17.2);
+    b2.classList.toggle('show', t >= 13.5 && t < 17.2);
+    b3.classList.toggle('show', t >= 15.2 && t < 17.2);
+
+    // คำนวณระดับเสียงพูดจริง
+    let voiceLevel = 0;
+    if (isPlaying) {
+      if (analyser && !demoMode) {
+        analyser.getByteFrequencyData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < 20; i++) sum += dataArray[i];
+        voiceLevel = Math.min(1, (sum / 20) / 135);
+      } else {
+        voiceLevel = Math.abs(Math.sin(t * 9)) * 0.75;
+      }
+    }
+
+    const sc = currentStep.scene;
+    const isDark = (sc === 7);
+
+    // เปิด-ปิดตัวละครแต่ละชุดตามฉาก
+    detective.mesh.visible = (sc === 1 || sc === 3 || sc === 5 || sc === 8);
+    dateMan.mesh.visible   = (sc === 2 || sc === 6 || sc === 7);
+    dateWoman.mesh.visible = (sc === 2 || sc === 6 || sc === 7);
+    demon.mesh.visible     = (sc === 2 || sc === 7);
+    chartGroup.visible     = (sc === 4);
+
+    // บรรยากาศแสงปกติ vs ฉากมืดหักมุม (Scene 7)
+    scene.background.setHex(isDark ? 0x10131a : 0x2a2d3d);
+    scene.fog.color.setHex(isDark ? 0x10131a : 0x2a2d3d);
+    hemi.intensity = isDark ? 0.15 : 0.55;
+    sun.intensity = isDark ? 0.12 : 0.95;
+    redSpot.intensity = isDark ? 2.6 : (sc === 2 ? 0.9 : 0);
+    env.setDarkMode(isDark);
+
+    detective.setBrightness(isDark ? 0.55 : 1.0);
+    dateMan.setBrightness(isDark ? 0.45 : 1.0);
+    dateWoman.setBrightness(isDark ? 0.45 : 1.0);
+    demon.setBrightness(1.0);
+
+    // อัปเดตการเคลื่อนไหว + หันสติกเกอร์เข้าหากล้อง (Billboard Y-Axis)
+    [detective, dateMan, dateWoman, demon].forEach(c => {
+      c.mesh.lookAt(camera.position.x, c.mesh.position.y, camera.position.z);
+    });
+
+    detective.update(t, voiceLevel, detective.mesh.visible);
+    dateMan.update(t + 0.5, sc === 6 ? 0.45 : 0, sc === 6);
+    dateWoman.update(t + 1.2, sc === 6 ? 0.35 : 0, sc === 6);
+    demon.update(t + 2.0, 0.35, demon.mesh.visible);
+
+    // ท่าทางพิเศษตาม Action (กระโดดตกใจ / เอียงคอสงสัย / สั่นกลัว)
+    const dt = t - stepStartTime;
+    if (currentStep.action === 'shock' && dt < 0.45) {
+      const jump = Math.sin((dt / 0.45) * Math.PI) * 0.22;
+      detective.mesh.position.y = jump;
+      dateMan.mesh.position.y = jump;
+    } else {
+      detective.mesh.position.y = 0;
+      dateMan.mesh.position.y = 0;
+    }
+
+    if (currentStep.action === 'think' && detective.mesh.visible) {
+      detective.mesh.rotation.z = 0.14 + Math.sin(t * 2) * 0.03;
+    }
+    if (currentStep.action === 'shake' && dateWoman.mesh.visible) {
+      dateWoman.mesh.position.x = 1.0 + Math.sin(t * 35) * 0.03;
+    } else {
+      dateWoman.mesh.position.x = 1.0;
+    }
+
+    // ตำแหน่งสติกเกอร์อารมณ์ลอยเหนือหัวตัวละคร
+    if (emoteBadge.mesh.visible) {
+      const targetChar = detective.mesh.visible ? detective.mesh : dateWoman.mesh;
+      emoteBadge.mesh.position.set(
+        targetChar.position.x,
+        1.88 + Math.sin(t * 6) * 0.04,
+        targetChar.position.z
+      );
+      emoteBadge.mesh.lookAt(camera.position);
+    }
+
+    // มุมกล้องภาพยนตร์ 8 ฉากในห้อง Isometric Diorama
+    if (sc === 1) {
+      // มุมกว้าง Isometric Diorama เห็นทั้งห้องตัดขวาง ค่อยๆ ซูมเข้าหาตัวละคร
+      const zoom = Math.min(1.4, t * 0.25);
+      camPos.set(5.5 - zoom, 5.1 - zoom * 0.85, 5.7 - zoom);
+      camLook.set(0.05, 1.1, 0.05);
+    } else if (sc === 2) {
+      // ฉากคู่เดต + เงาปีศาจซ้อนหลัง
+      camPos.set(3.4, 2.7, 3.6);
+      camLook.set(0.35, 1.0, 0.25);
+    } else if (sc === 3) {
+      // ซูมนักสืบใกล้โต๊ะวิจัย + บอร์ดด้ายแดงด้านหลัง
+      camPos.set(2.5, 2.2, 2.7);
+      camLook.set(0.25, 1.05, 0.15);
+    } else if (sc === 4) {
+      // กราฟแท่ง 3D กลางห้อง พร้อมตัวเลข +25% / +28%
+      camPos.set(3.2, 2.8, 3.4);
+      camLook.set(0.45, 0.95, 0.25);
+      const p1 = Math.min(1, Math.max(0, (t - 17.2) / 1.3));
+      const p2 = Math.min(1, Math.max(0, (t - 21.2) / 1.1));
+      barNormal.mesh.scale.y = 0.08 + p1 * 0.55;
+      barPsycho.mesh.scale.y = 0.08 + p1 * 1.25;
+      barSadist.mesh.scale.y = 0.08 + p1 * 1.25 + p2 * 0.42;
+      barNormal.lblMesh.position.y = barNormal.mesh.scale.y + 0.28;
+      barPsycho.lblMesh.position.y = barPsycho.mesh.scale.y + 0.28;
+      barSadist.lblMesh.position.y = barSadist.mesh.scale.y + 0.28;
+    } else if (sc === 5) {
+      // Close-up นักสืบตั้งข้อสันนิษฐาน
+      camPos.set(2.1, 1.9, 2.2);
+      camLook.set(0.35, 1.15, 0.25);
+    } else if (sc === 6) {
+      // คู่เดตหัวเราะมีเสน่ห์
+      camPos.set(3.1, 2.5, 3.3);
+      camLook.set(0.45, 0.95, 0.2);
+    } else if (sc === 7) {
+      // ซูมเจาะเงาปีศาจในความมืด
+      camPos.set(2.4, 2.1, 2.6);
+      camLook.set(0.2, 1.0, 0.35);
+    } else if (sc === 8) {
+      // สรุปคดี + ค่อยๆ ถอยกล้องออกโชว์ทั้งห้อง Isometric Diorama
+      const pull = Math.min(1.8, (t - 49.0) * 0.18);
+      camPos.set(2.8 + pull, 2.5 + pull * 0.8, 3.0 + pull);
+      camLook.set(0.15, 1.1, 0.1);
+    }
+
+    camera.position.lerp(camPos, 0.065);
+    camera.lookAt(camLook);
+
+    renderer.render(scene, camera);
+  }
+
+  requestAnimationFrame(animate);
+</script>
 </body>
 </html>
