@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>โต๊ะสืบเบาะแส C01 - Full MP4 Studio + BGM/SFX (v31)</title>
+  <title>โต๊ะสืบเบาะแส C01 - Direct MP4 Export (v32)</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -159,12 +159,15 @@
 
     .toggle-row {
       display: flex;
-      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 12px;
       font-size: 12px;
       color: #fde047;
       background: rgba(255,255,255,0.06);
-      padding: 7px 12px;
+      padding: 8px 12px;
       border-radius: 10px;
+      max-width: 295px;
     }
     .toggle-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 
@@ -178,9 +181,10 @@
       font-size: 14px;
       font-weight: 800;
       cursor: pointer;
-      width: 285px;
+      width: 290px;
       box-shadow: 0 6px 20px rgba(229, 169, 60, 0.35);
     }
+    .btn.export { background: #10b981; color: #062118; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4); }
     .btn.record { background: #dc2626; color: #fff; box-shadow: 0 6px 20px rgba(220, 38, 38, 0.45); }
     .btn.secondary { background: #262d3d; color: #fff; border: 1.5px solid #475569; box-shadow: none; }
 
@@ -238,7 +242,7 @@
   <div id="kinetic-banner">CASE #C01</div>
   <div id="date-clock">⏱️ DATE 03:00</div>
   <div id="timer-pill" onclick="resetShow()">00.0s / 59.5s ↻</div>
-  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลังอัด MP4 (ภาพ+ซับ+เพลง+เสียง)... กดหยุด</div>
+  <div id="rec-pill" onclick="stopAndDownloadRecording()">⏺ กำลัง Export MP4... กดเพื่อหยุดและเซฟ</div>
 
   <div id="hud-overlay">
     <div>
@@ -252,20 +256,21 @@
         <div class="badge" id="b3">💌 รวมทั้งหมด <span>561 เดต</span></div>
       </div>
     </div>
-    <div id="subtitle-box">กดอัปโหลดไฟล์เสียง CO1_voice.wav เพื่อเริ่ม</div>
+    <div id="subtitle-box">เลือกโหมด Export ด้านล่างเพื่อเริ่ม</div>
   </div>
 
   <div id="controls">
-    <h2>🎬 โต๊ะสืบเบาะแส MP4 Studio</h2>
-    <p>รวม <b>ภาพ 3D + ซับไตเติล + ดนตรี BGM + เสียง SFX + เสียงพากย์</b> ดาวน์โหลดเป็นไฟล์ <b>.mp4</b> จบในปุ่มเดียว!</p>
+    <h2>🎬 โต๊ะสืบเบาะแส Export Studio</h2>
+    <p>กด <b>Export วิดีโอ MP4 ทันที</b> แล้วนำไฟล์ไปวางทับเสียงพากย์ใน CapCut / VN ได้เลยครับ!</p>
     <div class="toggle-row">
-      <label><input type="checkbox" id="chk-bgm" checked> 🎵 ดนตรีสืบสวน (BGM)</label>
-      <label><input type="checkbox" id="chk-sfx" checked> 🔔 เสียงเอฟเฟกต์ (SFX)</label>
+      <label><input type="checkbox" id="chk-sub" checked> 💬 ติดซับในคลิป</label>
+      <label><input type="checkbox" id="chk-bgm"> 🎵 ดนตรี BGM</label>
+      <label><input type="checkbox" id="chk-sfx" checked> 🔔 เสียง SFX</label>
     </div>
     <input type="file" id="audio-input" accept="audio/*" style="display:none" />
-    <button class="btn record" onclick="triggerAudioSelect(true)">🔴 เลือกเสียง + บันทึกเป็นไฟล์ MP4 ทันที</button>
-    <button class="btn" onclick="triggerAudioSelect(false)">📂 เลือกเสียง (ดูพรีวิวพร้อมเพลง & SFX)</button>
-    <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ทดสอบดูภาพ + เพลง (ยังไม่ใส่เสียงพากย์)</button>
+    <button class="btn export" onclick="exportVideoWithoutVoice()">🎬 Export วิดีโอ MP4 ทันที (ไปใส่เสียงทีหลัง)</button>
+    <button class="btn record" onclick="triggerAudioSelect(true)">🔴 เลือกไฟล์เสียง + Export MP4 พร้อมเสียง</button>
+    <button class="btn secondary" onclick="startDemoWithoutAudio()">▶️ ดูพรีวิวอย่างเดียว (ยังไม่ Export)</button>
   </div>
 </div>
 
@@ -277,9 +282,9 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="textures.js?v=31"></script>
-<script src="character.js?v=31"></script>
-<script src="environment.js?v=31"></script>
+<script src="textures.js?v=32"></script>
+<script src="character.js?v=32"></script>
+<script src="environment.js?v=32"></script>
 
 <script>
   const canvas = document.getElementById('three-canvas');
@@ -291,7 +296,6 @@
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
 
-  // Offscreen Compositor Canvas สำหรับรวม 3D + ซับไตเติล + การ์ดหัวข้อ ลงไฟล์ MP4
   const exportCanvas = document.createElement('canvas');
   exportCanvas.width = 720;
   exportCanvas.height = 1280;
@@ -438,9 +442,6 @@
     { t: 54.0, scene: 8, set: 'hq',    mood: 'happy',   action: 'talk',    emote: 'idea',     kin: 'FOLLOW CLUE', tag: "โต๊ะสืบเบาะแส • @tohsueb.clue", title: "กดติดตามไว้แกะรอยต่อ!", sub: "อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก<br>กดติดตาม <span class='hl'>โต๊ะสืบเบาะแส</span> ไว้เลยครับ!", plainSub: ["อย่าเพิ่งไว้ใจใครแค่เดตแรกที่สนุก", "กดติดตาม โต๊ะสืบเบาะแส ไว้เลยครับ!"] }
   ];
 
-  // =========================================================================
-  // Web Audio Synthesizer: ดนตรี BGM แนวสืบสวน + เสียงเอฟเฟกต์ (SFX) สดในโค้ด!
-  // =========================================================================
   let audioEl = null, audioCtx = null, analyser = null, dataArray = null, masterDest = null;
   let bgmTimer = null;
 
@@ -488,7 +489,7 @@
   function startDetectiveBGM() {
     if (!document.getElementById('chk-bgm').checked || !audioCtx) return;
     stopDetectiveBGM();
-    const notes = [110, 130.81, 146.83, 130.81, 98, 110, 130.81, 164.81]; // A minor mystery groove
+    const notes = [110, 130.81, 146.83, 130.81, 98, 110, 130.81, 164.81];
     let step = 0;
     bgmTimer = setInterval(() => {
       if (!isPlaying || !audioCtx) return;
@@ -497,7 +498,7 @@
       const gain = audioCtx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(notes[step % notes.length], now);
-      gain.gain.setValueAtTime(0.045, now); // คลอเบาๆ ไม่กลบเสียงพากย์
+      gain.gain.setValueAtTime(0.045, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -512,10 +513,7 @@
     if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
   }
 
-  // =========================================================================
-  // ระบบอัด MP4 พร้อมรวมภาพ 3D + ซับไตเติล + การ์ด + เพลง + เสียงพูด
-  // =========================================================================
-  let isPlaying = false, demoMode = false, startTime = 0, stepStartTime = 0;
+  let isPlaying = false, demoMode = false, autoStopAtEnd = false, startTime = 0, stepStartTime = 0;
   let shouldAutoRecord = false, mediaRecorder = null, recordedChunks = [];
   const TOTAL_DURATION = 59.5;
 
@@ -559,9 +557,23 @@
 
   function stopAndDownloadRecording() {
     stopDetectiveBGM();
+    autoStopAtEnd = false;
     if (mediaRecorder && mediaRecorder.state !== 'inactive') {
       mediaRecorder.stop();
     }
+  }
+
+  // Export MP4 ทันทีโดยไม่ต้องอัปโหลดไฟล์เสียง (นำไปใส่เสียงพากย์ทีหลังใน CapCut/VN)
+  function exportVideoWithoutVoice() {
+    initAudioEngine();
+    document.getElementById('controls').classList.add('hidden');
+    startTime = performance.now();
+    isPlaying = true;
+    demoMode = true;
+    autoStopAtEnd = true;
+    lastStepIndex = -1;
+    startDetectiveBGM();
+    startRecording();
   }
 
   document.getElementById('audio-input').addEventListener('change', function(e) {
@@ -585,6 +597,7 @@
     audioEl.play();
     isPlaying = true;
     demoMode = false;
+    autoStopAtEnd = false;
     startDetectiveBGM();
 
     if (shouldAutoRecord) {
@@ -599,6 +612,7 @@
     startTime = performance.now();
     isPlaying = true;
     demoMode = true;
+    autoStopAtEnd = false;
     startDetectiveBGM();
   }
 
@@ -610,7 +624,6 @@
     document.getElementById('controls').classList.remove('hidden');
   }
 
-  // วาดเลเยอร์ HUD (การ์ด + ซับไตเติล + นาฬิกา) ลงบน exportCanvas เพื่อให้ไฟล์ MP4 มีครบทุกอย่าง!
   function renderHUDToExportCanvas(currentStep, t, showKin) {
     exCtx.clearRect(0, 0, 720, 1280);
     exCtx.drawImage(canvas, 0, 0, 720, 1280);
@@ -667,8 +680,8 @@
       exCtx.restore();
     }
 
-    // 4. ซับไตเติลด้านล่าง
-    if (currentStep.plainSub) {
+    // 4. ซับไตเติลด้านล่าง (เผื่อเลือกติ๊ก "ติดซับในคลิป")
+    if (document.getElementById('chk-sub').checked && currentStep.plainSub) {
       exCtx.save();
       exCtx.font = '900 32px Prompt, sans-serif';
       exCtx.textAlign = 'center';
@@ -705,7 +718,15 @@
     if (isPlaying) {
       if (demoMode) {
         t = (now - startTime) / 1000;
-        if (t > TOTAL_DURATION) { startTime = now; t = 0; lastStepIndex = -1; }
+        if (t >= TOTAL_DURATION) {
+          if (autoStopAtEnd) {
+            stopAndDownloadRecording();
+            isPlaying = false;
+            t = TOTAL_DURATION;
+          } else {
+            startTime = now; t = 0; lastStepIndex = -1;
+          }
+        }
       } else if (audioEl) {
         t = audioEl.currentTime;
       }
@@ -717,6 +738,8 @@
       if (t >= timeline[i].t) { currentStep = timeline[i]; stepIdx = i; }
     }
 
+    subBox.style.display = document.getElementById('chk-sub').checked ? 'block' : 'none';
+
     if (stepIdx !== lastStepIndex && isPlaying) {
       lastStepIndex = stepIdx;
       stepStartTime = t;
@@ -725,7 +748,6 @@
       subBox.innerHTML = currentStep.sub;
       emoteBadge.setEmote(currentStep.emote);
 
-      // เล่นเสียงเอฟเฟกต์อัตโนมัติตามจังหวะฉาก
       if (currentStep.set !== lastSet) {
         playSFX('whoosh');
         lastSet = currentStep.set;
@@ -861,7 +883,6 @@
       emoteBadge.mesh.lookAt(camera.position);
     }
 
-    // มุมกล้องระดับสายตา (Eye-Level Cinema Framing) เห็นสีหน้าและท่าทางชัดเจนขึ้น
     if (sc === 1) {
       const zoom = Math.min(1.0, t * 0.2);
       camPos.set(4.3 - zoom, 2.8 - zoom * 0.45, 4.5 - zoom);
